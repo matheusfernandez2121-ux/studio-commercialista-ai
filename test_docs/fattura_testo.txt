@@ -1,0 +1,34 @@
+FATTURA ELETTRONICA
+================================================
+Numero: F2024-00123
+Data: 15/11/2024
+Partita IVA: IT12345678901
+Codice Fiscale: RSSMRA80A01H501U
+
+FORNITORE:
+Mario Rossi S.r.l.
+Via Roma 123
+00100 Roma
+Tel: 06-1234567
+Email: info@mariorossi.it
+
+CLIENTE:
+Studio Commercialista Beta
+Via Milano 456
+20100 Milano
+P.IVA: IT98765432109
+
+DETTAGLIO PRESTAZIONI:
+================================================
+Descrizione                      Quantità  Prezzo   Totale
+Servizi contabili mensili         1         € 500,00 € 500,00
+Consulenza fiscale                5         € 150,00 € 750,00
+                                                      -----
+                                                      € 1.250,00
+
+IVA (22%):                                              € 275,00
+                                                      -----
+TOTALE:                                                 € 1.525,00
+
+Pagamento tramite bonifico bancario entro 30 giorni
+IBAN: IT12 ABCD 1234 5678 9012 3456 789

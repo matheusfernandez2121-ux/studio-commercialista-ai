@@ -1,0 +1,31 @@
+RICEVUTA DI PAGAMENTO
+================================================
+Numero: R-2024-0891
+Data: 20/11/2024
+
+EMISSORE:
+Studio Commercialista Beta
+Via Milano 456
+20100 Milano
+P.IVA: IT98765432109
+
+RICEVENTE:
+Giuseppe Bianchi
+Via Torino 78
+20010 Cormano (MI)
+Codice Fiscale: BNCGLP70M30H501U
+
+DETTAGLIO PAGAMENTO:
+================================================
+Causale: Parcella per consulenza fiscale trimestre
+Importo pagato: € 350,00
+Metodo di pagamento: Contanti
+Riferimento fattura: F2024-00123
+
+Il presente documento attesta il ricevimento della somma
+indicata sopra per i servizi specificati.
+
+Milano, 20/11/2024
+
+__________________________
+Firma

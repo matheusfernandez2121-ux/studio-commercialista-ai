@@ -1,0 +1,14 @@
+SCHEDA CLIENTE
+================================================
+Nome: Mario
+Cognome: Rossi
+Data di nascita: 15/03/1985
+Località: Milano, Via Roma 123
+Codice Fiscale: RSSMRA85M15H501U
+Telefono: 333-1234567
+Email: mario.rossi@email.it
+P.IVA: IT12345678901
+
+NOTE:
+Cliente attivo dal 2020
+Attività: Commerciante

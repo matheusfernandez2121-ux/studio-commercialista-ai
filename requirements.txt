@@ -1,0 +1,7 @@
+ollama
+pdfplumber
+pandas
+openpyxl
+fastapi
+uvicorn
+python-multipart

@@ -1,0 +1,22 @@
+MODELLO F24
+================================================
+Sezione: IMPOSTE
+
+Contribuente:
+Giuseppe Bianchi
+Codice Fiscale: BNCGLP70M30H501U
+
+Codice identificativo: 12345678901
+
+DETTAGLIO IMPOSTE:
+================================================
+Codice tributo | Riferimento | Anno | Importo a debito | Importo a credito
+1001          | 12345678901 | 2024 | € 500,00         | € 0,00
+4033          | 12345678901 | 2024 | € 150,00         | € 0,00
+                                             -----
+TOTALE DEBITO:                              € 650,00
+TOTALE CREDITO:                             € 0,00
+SALDO:                                      € 650,00
+
+Pagamento effettuato il 22/11/2024
+Sportello: Poste Italiane - Filiale Milano Centro
