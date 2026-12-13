@@ -88,7 +88,7 @@
   /* Layout */
   --sidebar-width: 16rem;
   --header-height: 4rem;
-  --content-max-width: 1400px;
+  --content-max-width: 100%;
   
   /* Z-index */
   --z-dropdown: 10;
@@ -217,6 +217,7 @@ body {
   color: var(--color-text-primary);
   line-height: var(--line-height-normal);
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 /* Typography */

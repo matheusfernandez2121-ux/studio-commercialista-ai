@@ -32,9 +32,9 @@
         </div>
     </div>
 
-    <div class="flex h-screen hidden" id="mainApp">
+    <div class="flex h-screen hidden" id="mainApp" style="min-width: 0;">
         <!-- Sidebar -->
-        <aside class="flex flex-col border-r" style="width: var(--sidebar-width); background-color: var(--color-bg-card); border-color: var(--color-border);">
+        <aside class="flex flex-col border-r flex-shrink-0" style="width: var(--sidebar-width); background-color: var(--color-bg-card); border-color: var(--color-border);">
             <div class="p-6 border-b" style="border-color: var(--color-border);">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, var(--color-accent), var(--color-accent-hover));">
@@ -92,12 +92,12 @@
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto" style="background-color: var(--color-bg-primary);">
+        <main class="flex-1 overflow-y-auto overflow-x-auto flex-shrink-0" style="background-color: var(--color-bg-primary); min-width: 0;">
             <header class="px-8 py-4 border-b" style="background-color: var(--color-bg-card); border-color: var(--color-border);">
                 <h2 id="pageTitle" class="text-2xl font-semibold" style="color: var(--color-text-primary);">Dashboard</h2>
             </header>
 
-            <div class="p-8" style="max-width: var(--content-max-width); margin: 0 auto;">
+            <div class="p-4 md:p-8" style="max-width: var(--content-max-width); margin: 0 auto; width: 100%;">
                 <!-- Dashboard Section -->
                 <section id="dashboardSection" class="space-y-6 animate-fade-in">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="statsGrid">
