@@ -16,12 +16,36 @@
     </style>
 </head>
 <body class="bg-gray-50 text-gray-900 min-h-screen">
-    <div class="flex h-screen">
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+            <h2 class="text-2xl font-semibold mb-4">Login</h2>
+            <form id="loginForm">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" id="username" name="username" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" name="password" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div id="loginError" class="text-red-600 text-sm mb-4 hidden"></div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                    Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="flex h-screen hidden" id="mainApp">
         <!-- Sidebar -->
         <aside class="w-64 bg-white border-r border-gray-200 flex flex-col">
             <div class="p-6 border-b border-gray-200">
                 <h1 class="text-xl font-semibold text-gray-800">Studio AI</h1>
                 <p class="text-sm text-gray-500">Commercialista</p>
+                <div id="userInfo" class="mt-4 text-sm text-gray-600"></div>
             </div>
 
             <nav class="flex-1 p-4 space-y-1">
@@ -46,13 +70,6 @@
                     <span>Documenti</span>
                 </button>
 
-                <button onclick="showSection('network')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
-                    </svg>
-                    <span>Network</span>
-                </button>
-
                 <button onclick="showSection('chat')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
@@ -62,9 +79,12 @@
             </nav>
 
             <div class="p-4 border-t border-gray-200">
-                <div class="flex items-center space-x-2">
-                    <span class="w-2 h-2 bg-green-500 rounded-full"></span>
-                    <span class="text-sm text-gray-600">Online</span>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                        <span class="text-sm text-gray-600">Online</span>
+                    </div>
+                    <button onclick="logout()" class="text-sm text-red-600 hover:text-red-800">Logout</button>
                 </div>
             </div>
         </aside>
@@ -145,32 +165,6 @@
                     </div>
                 </section>
 
-                <!-- Network Section -->
-                <section id="networkSection" class="hidden space-y-6">
-                    <div class="bg-white p-6 rounded-lg border border-gray-200">
-                        <h3 class="text-lg font-semibold mb-4">Configura Network</h3>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Percorso Network (ex: \\\\server\\pasta)</label>
-                                <input type="text" id="networkPath" placeholder="\\\\server\\pasta" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Username (opcional)</label>
-                                <input type="text" id="networkUser" placeholder="DOMINIO\\usuario" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Password (opcional)</label>
-                                <input type="password" id="networkPass" placeholder="Senha" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                            </div>
-                            <div class="flex space-x-4">
-                                <button onclick="testNetwork()" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Testar Conexão</button>
-                                <button onclick="setNetworkPath()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Configurar Pasta</button>
-                            </div>
-                        </div>
-                        <div id="networkStatus" class="mt-4 p-4 rounded-lg hidden"></div>
-                    </div>
-                </section>
-
                 <!-- Chat Section -->
                 <section id="chatSection" class="hidden space-y-6">
                     <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
@@ -205,6 +199,65 @@
     </div>
 
     <script>
+        // Authentication state
+        let authToken = null;
+        let currentUser = null;
+
+        // Login form handler
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    authToken = data.access_token;
+                    currentUser = data.user;
+                    
+                    // Show main app
+                    document.getElementById('loginModal').style.display = 'none';
+                    document.getElementById('mainApp').classList.remove('hidden');
+                    document.getElementById('userInfo').textContent = `Benvenuto, ${currentUser.username}`;
+                    
+                    // Load clients
+                    loadClients();
+                } else {
+                    const error = await response.json();
+                    errorDiv.textContent = error.detail || 'Errore di login';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Errore di connessione';
+                errorDiv.classList.remove('hidden');
+            }
+        });
+
+        // Logout
+        async function logout() {
+            try {
+                await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+            } catch (error) {
+                console.error('Errore logout:', error);
+            }
+            
+            authToken = null;
+            currentUser = null;
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+
+        // Navigation
         function showSection(section) {
             document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
             document.getElementById(section + 'Section').classList.remove('hidden');
@@ -222,7 +275,6 @@
                 'dashboard': 'Dashboard',
                 'clients': 'Clienti',
                 'documents': 'Documenti',
-                'network': 'Network',
                 'chat': 'Chat AI'
             };
             document.getElementById('pageTitle').textContent = titles[section] || 'Dashboard';
@@ -231,9 +283,21 @@
             if (section === 'dashboard') initCharts();
         }
 
+        // API calls with auth
+        async function apiCall(url, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}`,
+                ...options.headers
+            };
+
+            return fetch(url, { ...options, headers });
+        }
+
+        // Load clients
         async function loadClients() {
             try {
-                const response = await fetch('/clients-list');
+                const response = await apiCall('/clients-list');
                 const data = await response.json();
                 renderClientsTable(data.clients);
             } catch (error) {
@@ -246,7 +310,13 @@
             tbody.innerHTML = '';
             
             if (!clients || clients.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-gray-500 text-center">Nessun cliente trovato</td></tr>';
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 5;
+                cell.className = 'px-6 py-4 text-gray-500 text-center';
+                cell.textContent = 'Nessun cliente trovato';
+                row.appendChild(cell);
+                tbody.appendChild(row);
                 return;
             }
             
@@ -254,20 +324,52 @@
                 const displayName = client.replace(/_/g, ' ');
                 const row = document.createElement('tr');
                 row.className = 'border-b border-gray-200';
-                row.innerHTML = `
-                    <td class="px-6 py-4">${displayName}</td>
-                    <td class="px-6 py-4 text-gray-500">---</td>
-                    <td class="px-6 py-4 text-gray-500">---</td>
-                    <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-800 rounded text-sm">Attivo</span></td>
-                    <td class="px-6 py-4">
-                        <button onclick="deleteClient('${client}')" class="text-red-600 hover:text-red-800 mr-2">Elimina</button>
-                        <button onclick="renameClient('${client}')" class="text-blue-600 hover:text-blue-800">Rinomina</button>
-                    </td>
-                `;
+                
+                // Client name
+                const nameCell = document.createElement('td');
+                nameCell.className = 'px-6 py-4';
+                nameCell.textContent = displayName;
+                row.appendChild(nameCell);
+                
+                // Placeholder cells
+                for (let i = 0; i < 2; i++) {
+                    const cell = document.createElement('td');
+                    cell.className = 'px-6 py-4 text-gray-500';
+                    cell.textContent = '---';
+                    row.appendChild(cell);
+                }
+                
+                // Status
+                const statusCell = document.createElement('td');
+                statusCell.className = 'px-6 py-4';
+                const statusSpan = document.createElement('span');
+                statusSpan.className = 'px-2 py-1 bg-green-100 text-green-800 rounded text-sm';
+                statusSpan.textContent = 'Attivo';
+                statusCell.appendChild(statusSpan);
+                row.appendChild(statusCell);
+                
+                // Actions
+                const actionsCell = document.createElement('td');
+                actionsCell.className = 'px-6 py-4';
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'text-red-600 hover:text-red-800 mr-2';
+                deleteBtn.textContent = 'Elimina';
+                deleteBtn.onclick = () => deleteClient(client);
+                actionsCell.appendChild(deleteBtn);
+                
+                const renameBtn = document.createElement('button');
+                renameBtn.className = 'text-blue-600 hover:text-blue-800';
+                renameBtn.textContent = 'Rinomina';
+                renameBtn.onclick = () => renameClient(client);
+                actionsCell.appendChild(renameBtn);
+                
+                row.appendChild(actionsCell);
                 tbody.appendChild(row);
             });
         }
 
+        // Chat
         async function sendMessage() {
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
@@ -277,9 +379,8 @@
             input.value = '';
 
             try {
-                const response = await fetch('/chat', {
+                const response = await apiCall('/chat', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message })
                 });
                 const data = await response.json();
@@ -295,22 +396,25 @@
             div.className = 'flex items-start space-x-3' + (type === 'user' ? ' justify-end' : '');
 
             if (type === 'user') {
-                div.innerHTML = `
-                    <div class="bg-blue-600 text-white rounded-lg px-4 py-3 max-w-2xl">
-                        <p>${text}</p>
-                    </div>
-                `;
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'bg-blue-600 text-white rounded-lg px-4 py-3 max-w-2xl';
+                const p = document.createElement('p');
+                p.textContent = text; // Safe - escapes HTML
+                messageDiv.appendChild(p);
+                div.appendChild(messageDiv);
             } else {
-                div.innerHTML = `
-                    <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                        </svg>
-                    </div>
-                    <div class="bg-gray-100 rounded-lg px-4 py-3 max-w-2xl">
-                        <p class="text-gray-800 whitespace-pre-wrap">${text}</p>
-                    </div>
-                `;
+                const avatarDiv = document.createElement('div');
+                avatarDiv.className = 'w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0';
+                avatarDiv.innerHTML = '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>';
+                div.appendChild(avatarDiv);
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'bg-gray-100 rounded-lg px-4 py-3 max-w-2xl';
+                const p = document.createElement('p');
+                p.className = 'text-gray-800 whitespace-pre-wrap';
+                p.textContent = text; // Safe - escapes HTML
+                messageDiv.appendChild(p);
+                div.appendChild(messageDiv);
             }
 
             container.appendChild(div);
@@ -320,7 +424,7 @@
         async function loadClientsInChat() {
             addMessage('Caricamento clienti in corso...', 'user');
             try {
-                const response = await fetch('/load-clients', { method: 'POST' });
+                const response = await apiCall('/load-clients', { method: 'POST' });
                 const data = await response.json();
                 addMessage(data.message, 'ai');
             } catch (error) {
@@ -328,14 +432,14 @@
             }
         }
 
+        // Client management
         async function createClient() {
             const clientName = prompt('Inserisci il nome del nuovo cliente:');
             if (!clientName) return;
 
             try {
-                const response = await fetch('/create-client', {
+                const response = await apiCall('/create-client', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ client_name: clientName })
                 });
                 const data = await response.json();
@@ -350,9 +454,8 @@
             if (!confirm(`Sei sicuro di voler eliminare ${clientName}?`)) return;
 
             try {
-                const response = await fetch('/delete-client', {
+                const response = await apiCall('/delete-client', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ client_name: clientName })
                 });
                 const data = await response.json();
@@ -368,9 +471,8 @@
             if (!newName || newName === clientName) return;
 
             try {
-                const response = await fetch('/rename-client', {
+                const response = await apiCall('/rename-client', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ old_name: clientName, new_name: newName })
                 });
                 const data = await response.json();
@@ -381,6 +483,7 @@
             }
         }
 
+        // Upload
         async function uploadFile(input) {
             const file = input.files[0];
             if (!file) return;
@@ -398,6 +501,7 @@
             try {
                 const response = await fetch('/upload', {
                     method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}` },
                     body: formData
                 });
                 const data = await response.json();
@@ -418,62 +522,7 @@
             input.value = '';
         }
 
-        async function testNetwork() {
-            const networkPath = document.getElementById('networkPath').value;
-            const username = document.getElementById('networkUser').value;
-            const password = document.getElementById('networkPass').value;
-            const statusDiv = document.getElementById('networkStatus');
-
-            try {
-                const response = await fetch('/test-network-path', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ network_path: networkPath, username, password })
-                });
-                const data = await response.json();
-                
-                statusDiv.classList.remove('hidden');
-                if (data.success) {
-                    statusDiv.className = 'mt-4 p-4 rounded-lg bg-green-50 text-green-800';
-                    statusDiv.textContent = data.message;
-                } else {
-                    statusDiv.className = 'mt-4 p-4 rounded-lg bg-red-50 text-red-800';
-                    statusDiv.textContent = data.message;
-                }
-            } catch (error) {
-                statusDiv.classList.remove('hidden');
-                statusDiv.className = 'mt-4 p-4 rounded-lg bg-red-50 text-red-800';
-                statusDiv.textContent = 'Errore: ' + error.message;
-            }
-        }
-
-        async function setNetworkPath() {
-            const networkPath = document.getElementById('networkPath').value;
-            const statusDiv = document.getElementById('networkStatus');
-
-            try {
-                const response = await fetch('/set-network-path', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ network_path: networkPath })
-                });
-                const data = await response.json();
-                
-                statusDiv.classList.remove('hidden');
-                if (data.success) {
-                    statusDiv.className = 'mt-4 p-4 rounded-lg bg-green-50 text-green-800';
-                    statusDiv.textContent = data.message;
-                } else {
-                    statusDiv.className = 'mt-4 p-4 rounded-lg bg-red-50 text-red-800';
-                    statusDiv.textContent = data.message;
-                }
-            } catch (error) {
-                statusDiv.classList.remove('hidden');
-                statusDiv.className = 'mt-4 p-4 rounded-lg bg-red-50 text-red-800';
-                statusDiv.textContent = 'Errore: ' + error.message;
-            }
-        }
-
+        // Charts
         function initCharts() {
             const docsCtx = document.getElementById('docsChart').getContext('2d');
             new Chart(docsCtx, {
@@ -520,6 +569,7 @@
             });
         }
 
+        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             initCharts();
         });

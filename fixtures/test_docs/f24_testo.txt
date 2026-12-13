@@ -1,0 +1,11 @@
+# FIXTURE SINTETICA - NAO USAR EM PRODUCAO
+F24 TESTE
+================================================
+Tipo: IVA
+Periodo: 01/2024
+
+Codice Tributo: 6012
+Importo: EUR 1000,00
+
+NOTE:
+Documento di test sintetico

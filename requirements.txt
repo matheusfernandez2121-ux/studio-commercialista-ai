@@ -5,3 +5,8 @@ openpyxl
 fastapi
 uvicorn
 python-multipart
+python-jose[cryptography]
+passlib[argon2]
+pytest
+pytest-asyncio
+httpx

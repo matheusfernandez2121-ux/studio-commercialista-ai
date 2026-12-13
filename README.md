@@ -1,121 +1,228 @@
-# Triagem Documentos - IA para Studio Commercialista
+# Studio Commercialista AI
 
-Sistema de IA conversacional para gerenciar documentos e clientes usando Ollama (modelo local).
+Sistema de IA local para estúdio commercialista italiano com interface web e integração Ollama.
 
-## Instalação
+## 🔒 Segurança (Fase 0.1)
 
-1. **Instalar Ollama**: Baixe em https://ollama.com e instale
-2. **Baixar modelo**: `ollama pull qwen2.5:3b` (se tiver mais RAM, pode usar `qwen2.5:7b`)
-3. **Ativar ambiente virtual**:
-   ```bash
-   cd triagem-docs
-   venv\Scripts\activate
-   ```
-4. **Instalar dependências**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Autenticação
+- **JWT-based authentication** com cookies HttpOnly
+- **Hash de senha** com Argon2id
+- **Variável de ambiente obrigatória**: `JWT_SECRET_KEY`
+- **Roles**: `admin`, `commercialista`
 
-## Uso
+### Configuração de Ambiente
 
-### Interface Web (Recomendado - Layout Moderno)
+Crie um arquivo `.env` (não versionado) com:
+
 ```bash
-pip install fastapi uvicorn python-multipart
+# JWT
+JWT_SECRET_KEY=sua-chave-secreta-aqui-mude-isto
+JWT_ALGORITHM=HS256
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS
+ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+# Em produção: ALLOWED_ORIGINS=https://seudominio.com
+
+# Upload
+UPLOAD_MAX_SIZE_MB=10
+ALLOWED_FILE_TYPES=.pdf,.xlsx,.xls,.txt,.md,.csv
+
+# Paths
+# CLIENTI_DIR=/caminho/para/pasta/clienti
+# UPLOAD_DIR=/caminho/para/pasta/uploads
+
+# Audit
+AUDIT_LOG_LEVEL=INFO
+```
+
+### Usuários de Teste (MVP)
+
+```python
+# Em web_app.py - USUARIOS dict
+USERS = {
+    "admin": {
+        "username": "admin",
+        "password_hash": get_password_hash("admin123"),
+        "role": "admin"
+    },
+    "commercialista": {
+        "username": "commercialista",
+        "password_hash": get_password_hash("test123"),
+        "role": "commercialista"
+    }
+}
+```
+
+**⚠️ IMPORTANTE**: Em produção, use senhas seguras e migre para banco de dados.
+
+## 🚀 Instalação
+
+```bash
+# Clonar repositório
+git clone https://github.com/matheusfernandez2121-ux/studio-commercialista-ai.git
+cd studio-commercialista-ai
+
+# Criar ambiente virtual
+python -m venv venv
+venv\Scripts\activate  # Windows
+# source venv/bin/activate  # Linux/Mac
+
+# Instalar dependências
+pip install -r requirements.txt
+
+# Configurar variáveis de ambiente
+cp .env.example .env
+# Edite .env com suas configurações
+```
+
+## 🏃 Executar
+
+```bash
+# Iniciar Ollama (em outro terminal)
+ollama serve
+
+# Baixar modelo
+ollama pull qwen2.5:3b
+
+# Iniciar aplicação
 python web_app.py
+
+# Acessar
+http://localhost:8000
 ```
-Depois abra no navegador: http://localhost:8000
 
-**Funcionalidades da web:**
-- Chat conversacional com design moderno
-- Botões para carregar clientes e documentos
-- Busca de cliente por nome
-- Upload de arquivos
-- Estatísticas em tempo real
+## 🧪 Testes
 
-### Chat Interativo (Terminal)
 ```bash
-python chat.py
+# Executar todos os testes
+pytest tests/
+
+# Executar testes específicos
+pytest tests/test_auth.py
+pytest tests/test_security.py
+pytest tests/test_session.py
+
+# Com coverage
+pytest --cov=app tests/
 ```
 
-**Comandos do chat:**
-- `/arquivo <caminho>` - Carrega um documento específico
-- `/pasta <caminho>` - Carrega todos os arquivos de uma pasta
-- `/buscar <nome>` - Busca cliente pelo nome na pasta `clienti`
-- `/renomear <antigo> <novo>` - Renomeia pasta de cliente
-- `/clientes` - Carrega todos os clientes de uma vez
-- `/limpar` - Limpa contexto e histórico
-- `/sair` - Sair
+## 📁 Estrutura
 
-**Exemplos de perguntas:**
 ```
-Você: /clientes
-Você: Qual é o codice fiscale do Mario?
-Você: Quem mora em Roma?
-Você: Liste todos os clientes com suas datas de nascimento
-Você: Qual é o telefone da Elena?
-Você: Qual é o total das faturas?
+triagem-docs/
+├── app/                    # Módulo de aplicação
+│   ├── __init__.py
+│   ├── config.py          # Configuração e variáveis de ambiente
+│   ├── security.py        # Funções de segurança (JWT, hash, path)
+│   ├── dependencies.py    # Dependências FastAPI (auth)
+│   ├── session_manager.py # Gerenciamento de sessões
+│   └── audit.py           # Middleware de audit log
+├── templates/
+│   └── index.html         # Interface web
+├── fixtures/              # Dados de teste sintéticos
+│   ├── clienti/
+│   └── test_docs/
+├── tests/                 # Testes automatizados
+│   ├── conftest.py
+│   ├── test_auth.py
+│   ├── test_security.py
+│   └── test_session.py
+├── web_app.py             # Aplicação FastAPI
+├── chat.py                # Chat com IA
+├── classifier.py          # Classificador de documentos
+├── .env.example           # Exemplo de configuração
+└── requirements.txt       # Dependências Python
 ```
 
-### Classificador Automático
+## 🔐 Segurança Implementada
+
+### ✅ Autenticação e Autorização
+- JWT em cookie HttpOnly
+- Roles: admin, commercialista
+- Proteção de endpoints sensíveis
+
+### ✅ Proteção contra Ataques
+- **Path traversal**: Validação de caminhos
+- **XSS**: Escape de HTML/JS
+- **CSRF**: CORS configurável
+- **Upload**: Limite de tamanho e tipos permitidos
+
+### ✅ Isolamento
+- Sessões isoladas por usuário
+- Contexto limpo ao trocar de cliente
+- Audit log sem conteúdo confidencial
+
+### ✅ Validação
+- Schemas Pydantic (planejado)
+- Sanitização de nomes de arquivo
+- Validação de tipos de arquivo
+
+## 📋 Plano de Limpeza de Dados Sensíveis
+
+### Arquivos com dados identificáveis (conteúdo de teste):
+```
+clienti/Anna_Verdi/cliente.txt
+clienti/Elena_Ferrari/cliente.txt
+clienti/Giuseppe_Bianchi/cliente.txt
+clienti/Marco_Neri/cliente.txt
+clienti/Mario_Rossi/cliente.txt
+clienti/Mario_Rossi/fattura_testo.txt
+test_docs/f24_testo.txt
+test_docs/fattura_testo.txt
+test_docs/ricevuta_testo.txt
+```
+
+### Ações realizadas:
+- ✅ Movidos para `fixtures/` com prefixo `TESTE_`
+- ✅ Substituídos por dados 100% sintéticos
+- ✅ `.gitignore` atualizado para ignorar dados reais
+
+### Pendências (requerem aprovação):
+- ⚠️ Limpeza de histórico Git (BFG ou git filter-branch)
+- ⚠️ Force-push após limpeza
+- ⚠️ Tornar repositório privado durante saneamento
+
+## ⚠️ Limitações Conhecidas
+
+1. **Usuários hardcoded**: Em produção, usar banco de dados
+2. **Sem HTTPS**: Usar proxy reverso (nginx) em produção
+3. **Sem rate limiting**: Implementar em produção
+4. **Sem backup**: Implementar backup automático
+5. **OCR**: Não implementado para PDFs escaneados
+
+## 🛠️ Desenvolvimento
+
 ```bash
-python classifier.py
+# Ativar ambiente virtual
+venv\Scripts\activate
+
+# Instalar dependências de desenvolvimento
+pip install pytest pytest-asyncio httpx
+
+# Rodar testes com coverage
+pytest --cov=app --cov-report=html tests/
+
+# Abrir relatório de coverage
+start htmlcov/index.html
 ```
 
-### Interface Interativa de Classificação
-```bash
-python interactive.py
-```
+## 📝 Notas de Segurança
 
-## Estrutura de Clientes
+- **NÃO** commitar `.env` com secrets reais
+- **NÃO** usar `shell=True` em subprocess
+- **NÃO** armazenar credenciais em memória
+- **NÃO** usar wildcard CORS em produção
+- **SEMPRE** validar paths antes de operações de arquivo
+- **SEMPRE** escapar conteúdo de usuário em HTML
 
-A pasta `clienti/` contém subpastas para cada cliente:
-```
-clienti/
-├── Mario_Rossi/
-│   └── cliente.txt
-├── Giuseppe_Bianchi/
-│   └── cliente.txt
-├── Anna_Verdi/
-│   └── cliente.txt
-├── Marco_Neri/
-│   └── cliente.txt
-└── Elena_Ferrari/
-    └── cliente.txt
-```
+## 🤝 Contribuição
 
-Cada arquivo `cliente.txt` contém:
-- Nome e Cognome
-- Data di nascita
-- Località
-- Codice Fiscale
-- Telefono
-- Email
-- P.IVA
+1. Crie branch para novas features
+2. Escreva testes para novas funcionalidades
+3. Atualize README se necessário
+4. Não faça merge sem revisão
 
-## Categorias de Documentos
+## 📄 Licença
 
-- **fattura**: Fattura elettronica o cartacea
-- **ricevuta**: Ricevuta di pagamento
-- **f24**: Modello F24 per pagamenti tributari
-- **bilancio**: Bilancio o rendiconto
-- **contratto**: Contratto di affitto, fornitura, ecc.
-- **altro**: Altro tipo di documento
-
-## Formatos Suportados
-
-- PDF (texto)
-- Excel (.xlsx, .xls)
-- Texto (.txt, .md, .csv)
-
-## Limitações
-
-- PDFs com texto: funcionam bem
-- PDFs escaneados/fotos: precisam de OCR (não implementado ainda)
-
-## Próximos passos
-
-- [ ] Adicionar OCR para PDFs escaneados
-- [ ] Interface web
-- [ ] Integração com sistema de arquivos de rede
-- [ ] Sistema de autenticação
-- [ ] Banco de dados para clientes
+[Adicionar licença aqui]

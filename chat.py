@@ -3,8 +3,15 @@ import pdfplumber
 import pandas as pd
 import shutil
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Optional
 import os
+import sys
+
+# Adicionar path para imports relativos
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from app.security import validate_file_path, sanitize_filename, generate_safe_filename
+
 
 class DocumentChat:
     """Chat com IA que pode ler documentos do seu PC"""
@@ -13,8 +20,9 @@ class DocumentChat:
         self.model = model
         self.document_context = ""
         self.conversation_history = []
-        self.clienti_dir = clienti_dir or str(Path(__file__).parent / "clienti")
-        self.upload_dir = upload_dir or str(Path(__file__).parent / "uploads")
+        self.clienti_dir = Path(clienti_dir or str(Path(__file__).parent / "clienti")).resolve()
+        self.upload_dir = Path(upload_dir or str(Path(__file__).parent / "uploads")).resolve()
+        self.upload_dir.mkdir(exist_ok=True)
 
     def read_file(self, file_path: str) -> str:
         """Lê o conteúdo de um arquivo"""
@@ -48,49 +56,81 @@ class DocumentChat:
         else:
             return f"Formato não suportado: {ext}"
 
-    def load_document(self, file_path: str):
+    def load_document(self, file_path: str) -> bool:
         """Carrega um documento no contexto"""
-        if not Path(file_path).exists():
-            print(f"❌ Arquivo não encontrado: {file_path}")
+        try:
+            # Validar caminho
+            path = Path(file_path).resolve()
+            
+            # Verificar se está dentro de diretórios permitidos
+            if not (str(path).startswith(str(self.clienti_dir)) or 
+                    str(path).startswith(str(self.upload_dir))):
+                print(f"❌ Acesso negado: {file_path}")
+                return False
+            
+            if not path.exists():
+                print(f"❌ Arquivo não encontrado: {file_path}")
+                return False
+
+            print(f"📂 Lendo arquivo: {file_path}")
+            content = self.read_file(str(path))
+
+            if not content or len(content.strip()) < 10:
+                print("❌ Arquivo vazio ou ilegível")
+                return False
+
+            self.document_context = content
+            print(f"✅ Documento carregado ({len(content)} caracteres)")
+            return True
+        except Exception as e:
+            print(f"❌ Erro ao carregar documento: {e}")
             return False
-
-        print(f"📂 Lendo arquivo: {file_path}")
-        content = self.read_file(file_path)
-
-        if not content or len(content.strip()) < 10:
-            print("❌ Arquivo vazio ou ilegível")
-            return False
-
-        self.document_context = content
-        print(f"✅ Documento carregado ({len(content)} caracteres)")
-        return True
 
     def load_directory(self, dir_path: str) -> List[str]:
         """Carrega todos os documentos de um diretório (incluindo subpastas)"""
-        path = Path(dir_path)
-        if not path.exists():
-            print(f"❌ Diretório não encontrado: {dir_path}")
+        try:
+            # Validar caminho
+            path = Path(dir_path).resolve()
+            
+            # Verificar se está dentro de diretórios permitidos
+            if not (str(path).startswith(str(self.clienti_dir)) or 
+                    str(path).startswith(str(self.upload_dir))):
+                print(f"❌ Acesso negado: {dir_path}")
+                return []
+            
+            if not path.exists():
+                print(f"❌ Diretório não encontrado: {dir_path}")
+                return []
+
+            supported = [".pdf", ".xlsx", ".xls", ".txt", ".md", ".csv"]
+            files = []
+
+            # Buscar arquivos recursivamente (incluindo subpastas)
+            for item in path.rglob("*"):
+                if item.is_file() and item.suffix.lower() in supported:
+                    # Validar cada arquivo
+                    try:
+                        item_resolved = item.resolve()
+                        if (str(item_resolved).startswith(str(self.clienti_dir)) or 
+                            str(item_resolved).startswith(str(self.upload_dir))):
+                            files.append(item_resolved)
+                    except Exception:
+                        continue
+
+            print(f"📂 Encontrados {len(files)} arquivos")
+
+            all_content = ""
+            for file in files:
+                print(f"   Lendo: {file.relative_to(path)}")
+                content = self.read_file(str(file))
+                all_content += f"\n\n=== ARQUIVO: {file.relative_to(path)} ===\n{content}\n"
+
+            self.document_context = all_content
+            print(f"✅ {len(files)} documentos carregados ({len(all_content)} caracteres)")
+            return [str(f) for f in files]
+        except Exception as e:
+            print(f"❌ Erro ao carregar diretório: {e}")
             return []
-
-        supported = [".pdf", ".xlsx", ".xls", ".txt", ".md", ".csv"]
-        files = []
-
-        # Buscar arquivos recursivamente (incluindo subpastas)
-        for item in path.rglob("*"):
-            if item.is_file() and item.suffix.lower() in supported:
-                files.append(item)
-
-        print(f"📂 Encontrados {len(files)} arquivos")
-
-        all_content = ""
-        for file in files:
-            print(f"   Lendo: {file.relative_to(path)}")
-            content = self.read_file(str(file))
-            all_content += f"\n\n=== ARQUIVO: {file.relative_to(path)} ===\n{content}\n"
-
-        self.document_context = all_content
-        print(f"✅ {len(files)} documentos carregados ({len(all_content)} caracteres)")
-        return [str(f) for f in files]
 
     def chat(self, user_message: str) -> str:
         """Envia mensagem para a IA e retorna resposta"""
@@ -155,39 +195,80 @@ INSTRUÇÕES IMPORTANTES:
 
     def search_client(self, client_dir: str, name: str) -> Dict:
         """Busca cliente por nome na pasta clienti"""
-        clienti_path = Path(client_dir)
-        if not clienti_path.exists():
-            return {"error": f"Pasta {client_dir} não encontrada"}
+        try:
+            # Validar caminho
+            clienti_path = Path(client_dir).resolve()
+            
+            # Verificar se está dentro de diretórios permitidos
+            if not str(clienti_path).startswith(str(self.clienti_dir)):
+                return {"error": "Acesso negado: diretório fora dos permitidos"}
+            
+            if not clienti_path.exists():
+                return {"error": f"Pasta {client_dir} não encontrada"}
 
-        results = []
-        for folder in clienti_path.iterdir():
-            if folder.is_dir():
-                # Verificar se o nome está no nome da pasta
-                if name.lower() in folder.name.lower():
-                    # Ler arquivo do cliente
-                    client_file = folder / "cliente.txt"
-                    if client_file.exists():
-                        content = self.read_file(str(client_file))
-                        results.append({
-                            "folder": folder.name,
-                            "path": str(folder),
-                            "content": content
-                        })
+            results = []
+            for folder in clienti_path.iterdir():
+                if folder.is_dir():
+                    # Validar pasta
+                    try:
+                        folder_resolved = folder.resolve()
+                        if not str(folder_resolved).startswith(str(self.clienti_dir)):
+                            continue
+                    except Exception:
+                        continue
+                    
+                    # Verificar se o nome está no nome da pasta
+                    if name.lower() in folder.name.lower():
+                        # Ler arquivo do cliente
+                        client_file = folder / "cliente.txt"
+                        if client_file.exists():
+                            content = self.read_file(str(client_file))
+                            results.append({
+                                "folder": folder.name,
+                                "path": str(folder),
+                                "content": content
+                            })
 
-        return {"results": results}
+            return {"results": results}
+        except Exception as e:
+            return {"error": f"Erro ao buscar cliente: {e}"}
 
     def rename_folder(self, old_path: str, new_name: str) -> bool:
         """Renomeia uma pasta"""
-        old = Path(old_path)
-        if not old.exists():
-            print(f"❌ Pasta não encontrada: {old_path}")
-            return False
-
-        new_path = old.parent / new_name
         try:
-            old.rename(new_path)
-            print(f"✅ Pasta renomeada: {old.name} → {new_name}")
-            return True
+            old = Path(old_path).resolve()
+            
+            # Verificar se está dentro de diretórios permitidos
+            if not str(old).startswith(str(self.clienti_dir)):
+                print(f"❌ Acesso negado: {old_path}")
+                return False
+            
+            if not old.exists():
+                print(f"❌ Pasta não encontrada: {old_path}")
+                return False
+
+            # Sanitizar novo nome
+            safe_new_name = sanitize_filename(new_name)
+            if not safe_new_name or safe_new_name == "unnamed_file":
+                print(f"❌ Nome inválido: {new_name}")
+                return False
+
+            new_path = old.parent / safe_new_name
+            
+            # Validar novo caminho
+            try:
+                validate_file_path(new_path, self.clienti_dir)
+            except ValueError as e:
+                print(f"❌ {e}")
+                return False
+
+            try:
+                old.rename(new_path)
+                print(f"✅ Pasta renomeada: {old.name} → {safe_new_name}")
+                return True
+            except Exception as e:
+                print(f"❌ Erro ao renomear: {e}")
+                return False
         except Exception as e:
             print(f"❌ Erro ao renomear: {e}")
             return False

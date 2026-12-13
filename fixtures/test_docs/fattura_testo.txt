@@ -1,0 +1,20 @@
+# FIXTURE SINTETICA - NAO USAR EM PRODUCAO
+FATTURA TESTE
+================================================
+Fornitore: TESTE Fornitore S.r.l.
+P.IVA: IT22222222222
+Codice Fiscale: TST22222222T222X
+
+Cliente: TESTE Cliente
+P.IVA: IT00000000000
+
+Numero Fattura: TESTE-2024-001
+Data: 01/01/2024
+Scadenza: 31/01/2024
+
+Importo Netto: EUR 100,00
+IVA 22%: EUR 22,00
+Totale: EUR 122,00
+
+NOTE:
+Documento di test sintetico

@@ -35,3 +35,24 @@ Thumbs.db
 
 # Backup
 *.backup
+
+# Environment variables (NÃO commitar secrets)
+.env
+.env.local
+.env.*.local
+
+# Test coverage
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Fixtures antigas (dados de teste anteriores)
+clienti_old/
+test_docs_old/
+
+# Arquivos de clientes reais (não versionar)
+clienti/
+
+# Arquivos temporários
+tmp/
+temp/

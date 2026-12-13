@@ -1,0 +1,15 @@
+# FIXTURE SINTETICA - NAO USAR EM PRODUCAO
+RICEVUTA TESTE
+================================================
+Emittente: TESTE Emittente S.r.l.
+P.IVA: IT33333333333
+
+Cliente: TESTE Cliente
+
+Numero Ricevuta: TESTE-2024-001
+Data: 01/01/2024
+
+Importo: EUR 50,00
+
+NOTE:
+Documento di test sintetico
