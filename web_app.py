@@ -662,7 +662,7 @@ async def get_chat_client_info(request: Request):
 
 
 # Dashboard stats
-@app.get("/documents/stats")
+@app.get("/dashboard/stats")
 async def get_documents_stats(request: Request):
     """Obtém estatísticas para dashboard"""
     await get_current_user(request)

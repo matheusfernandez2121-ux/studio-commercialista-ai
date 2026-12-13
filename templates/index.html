@@ -420,7 +420,7 @@
         // Dashboard stats
         async function loadDashboardStats() {
             try {
-                const response = await apiCall('/documents/stats');
+                const response = await apiCall('/dashboard/stats');
                 const data = await response.json();
                 
                 document.getElementById('totalClients').textContent = data.total_clients || 0;
