@@ -86,33 +86,33 @@
             <div class="p-8">
                 <!-- Dashboard Section -->
                 <section id="dashboardSection" class="space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="statsGrid">
                         <div class="card">
                             <p class="text-sm mb-2" style="color: var(--color-text-muted);">Clienti Totali</p>
-                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">5</p>
+                            <p class="text-3xl font-semibold" id="totalClients" style="color: var(--color-text-primary);">0</p>
                         </div>
                         <div class="card">
                             <p class="text-sm mb-2" style="color: var(--color-text-muted);">Documenti</p>
-                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">8</p>
+                            <p class="text-3xl font-semibold" id="totalDocuments" style="color: var(--color-text-primary);">0</p>
                         </div>
                         <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Scadenze</p>
-                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">3</p>
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">In Revisione</p>
+                            <p class="text-3xl font-semibold" id="pendingReview" style="color: var(--color-text-primary);">0</p>
                         </div>
                         <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Completato</p>
-                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">98%</p>
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Errori</p>
+                            <p class="text-3xl font-semibold" id="errorCount" style="color: var(--color-error);">0</p>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div class="card">
-                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Distribuzione Documenti</h3>
+                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Documenti per Cliente</h3>
                             <canvas id="docsChart" height="200"></canvas>
                         </div>
                         <div class="card">
-                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Attività Settimanale</h3>
-                            <canvas id="activityChart" height="200"></canvas>
+                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Stato Elaborazione</h3>
+                            <canvas id="statusChart" height="200"></canvas>
                         </div>
                     </div>
                 </section>
@@ -129,7 +129,6 @@
                             <thead>
                                 <tr>
                                     <th>Cliente</th>
-                                    <th>Codice Fiscale</th>
                                     <th>Documenti</th>
                                     <th>Stato</th>
                                     <th>Azioni</th>
@@ -144,18 +143,35 @@
                 <!-- Documents Section -->
                 <section id="documentsSection" class="hidden space-y-6">
                     <div class="flex items-center justify-between gap-4">
-                        <p style="color: var(--color-text-secondary);">Gestione documenti</p>
-                        <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Carica Documento</button>
-                        <input type="file" id="uploadInput" class="hidden" onchange="uploadFile(this)">
+                        <div>
+                            <select id="clientSelect" class="input" style="max-width: 20rem;" onchange="loadClientDocuments()">
+                                <option value="">Seleziona cliente...</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Carica Documento</button>
+                            <input type="file" id="uploadInput" class="hidden" onchange="uploadFile(this)">
+                        </div>
                     </div>
-                    <div class="card text-center" style="color: var(--color-text-muted); padding: var(--space-12);">
-                        Nessun documento caricato
+
+                    <div id="documentsList" class="space-y-4">
+                        <!-- Documenti caricati dinamicamente -->
                     </div>
                 </section>
 
                 <!-- Chat Section -->
                 <section id="chatSection" class="hidden space-y-6">
                     <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 32rem;">
+                        <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--color-border); background-color: var(--color-bg-secondary);">
+                            <div class="flex items-center gap-4">
+                                <select id="chatClientSelect" class="input" style="max-width: 16rem;" onchange="setChatClient()">
+                                    <option value="">Seleziona cliente...</option>
+                                </select>
+                                <span id="chatClientInfo" class="text-sm" style="color: var(--color-text-muted);"></span>
+                            </div>
+                            <button onclick="clearChatContext()" class="btn btn-ghost text-sm">Pulisci Contesto</button>
+                        </div>
+                        
                         <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-4" style="background-color: var(--color-bg-secondary);">
                             <div class="chat-message ai">
                                 <div class="chat-avatar">
@@ -164,15 +180,12 @@
                                     </svg>
                                 </div>
                                 <div class="chat-bubble">
-                                    <p style="color: var(--color-text-primary);">Ciao! Sono il tuo assistente AI per lo studio commercialista. Posso aiutarti a:</p>
-                                    <ul class="mt-2 space-y-1" style="color: var(--color-text-secondary);">
-                                        <li>Cercare clienti e i loro codici fiscali</li>
-                                        <li>Analizzare documenti (fatture, ricevute, F24)</li>
-                                        <li>Rispondere domande sui tuoi clienti</li>
-                                    </ul>
+                                    <p style="color: var(--color-text-primary);">Ciao! Sono il tuo assistente AI per lo studio commercialista.</p>
+                                    <p class="mt-2" style="color: var(--color-text-secondary);">Seleziona un cliente per iniziare a fare domande sui suoi documenti.</p>
                                 </div>
                             </div>
                         </div>
+                        
                         <div class="p-4 border-t" style="border-color: var(--color-border); background-color: var(--color-bg-card);">
                             <div class="flex gap-4">
                                 <input type="text" id="messageInput" placeholder="Scrivi un messaggio..." class="input flex-1">
@@ -190,6 +203,9 @@
         // Authentication state (cookie HttpOnly, não acessível via JS)
         let currentUser = null;
         let csrfToken = null;
+        let clients = [];
+        let currentClient = null;
+        let chatClient = null;
 
         // Login form handler
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -216,8 +232,9 @@
                     document.getElementById('mainApp').classList.remove('hidden');
                     document.getElementById('userInfo').textContent = `Benvenuto, ${currentUser.username}`;
                     
-                    // Load clients
+                    // Load initial data
                     loadClients();
+                    loadDashboardStats();
                 } else {
                     const error = await response.json();
                     errorDiv.textContent = error.detail || 'Errore di login';
@@ -269,7 +286,8 @@
             document.getElementById('pageTitle').textContent = titles[section] || 'Dashboard';
 
             if (section === 'clients') loadClients();
-            if (section === 'dashboard') initCharts();
+            if (section === 'documents') loadClientSelect();
+            if (section === 'dashboard') loadDashboardStats();
         }
 
         // API calls with cookie auth and CSRF
@@ -292,20 +310,22 @@
             try {
                 const response = await apiCall('/clients-list');
                 const data = await response.json();
+                clients = data.clients;
                 renderClientsTable(data.clients);
+                updateClientSelects();
             } catch (error) {
                 console.error('Error loading clients:', error);
             }
         }
 
-        function renderClientsTable(clients) {
+        function renderClientsTable(clientList) {
             const tbody = document.getElementById('clientsTableBody');
             tbody.innerHTML = '';
             
-            if (!clients || clients.length === 0) {
+            if (!clientList || clientList.length === 0) {
                 const row = document.createElement('tr');
                 const cell = document.createElement('td');
-                cell.colSpan = 5;
+                cell.colSpan = 4;
                 cell.style.textAlign = 'center';
                 cell.style.color = 'var(--color-text-muted)';
                 cell.style.padding = 'var(--space-6)';
@@ -315,7 +335,7 @@
                 return;
             }
             
-            clients.forEach(client => {
+            clientList.forEach(client => {
                 const displayName = client.replace(/_/g, ' ');
                 const row = document.createElement('tr');
                 
@@ -324,13 +344,11 @@
                 nameCell.textContent = displayName;
                 row.appendChild(nameCell);
                 
-                // Placeholder cells
-                for (let i = 0; i < 2; i++) {
-                    const cell = document.createElement('td');
-                    cell.style.color = 'var(--color-text-muted)';
-                    cell.textContent = '---';
-                    row.appendChild(cell);
-                }
+                // Documents count (placeholder)
+                const docsCell = document.createElement('td');
+                docsCell.textContent = '---';
+                docsCell.style.color = 'var(--color-text-muted)';
+                row.appendChild(docsCell);
                 
                 // Status
                 const statusCell = document.createElement('td');
@@ -342,6 +360,18 @@
                 
                 // Actions
                 const actionsCell = document.createElement('td');
+                
+                const viewDocsBtn = document.createElement('button');
+                viewDocsBtn.className = 'btn btn-ghost';
+                viewDocsBtn.style.padding = 'var(--space-1) var(--space-2)';
+                viewDocsBtn.style.fontSize = 'var(--font-size-xs)';
+                viewDocsBtn.textContent = 'Documenti';
+                viewDocsBtn.onclick = () => {
+                    document.getElementById('clientSelect').value = client;
+                    showSection('documents');
+                    loadClientDocuments();
+                };
+                actionsCell.appendChild(viewDocsBtn);
                 
                 const deleteBtn = document.createElement('button');
                 deleteBtn.className = 'btn btn-ghost';
@@ -366,7 +396,232 @@
             });
         }
 
+        function updateClientSelects() {
+            const clientSelect = document.getElementById('clientSelect');
+            const chatClientSelect = document.getElementById('chatClientSelect');
+            
+            [clientSelect, chatClientSelect].forEach(select => {
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">Seleziona cliente...</option>';
+                    clients.forEach(client => {
+                        const option = document.createElement('option');
+                        option.value = client;
+                        option.textContent = client.replace(/_/g, ' ');
+                        select.appendChild(option);
+                    });
+                    if (currentValue) {
+                        select.value = currentValue;
+                    }
+                }
+            });
+        }
+
+        // Dashboard stats
+        async function loadDashboardStats() {
+            try {
+                const response = await apiCall('/documents/stats');
+                const data = await response.json();
+                
+                document.getElementById('totalClients').textContent = data.total_clients || 0;
+                document.getElementById('totalDocuments').textContent = data.total_documents || 0;
+                document.getElementById('pendingReview').textContent = data.pending_review || 0;
+                document.getElementById('errorCount').textContent = data.error_count || 0;
+                
+                // Update charts
+                updateCharts(data);
+            } catch (error) {
+                console.error('Error loading dashboard stats:', error);
+            }
+        }
+
+        function updateCharts(data) {
+            // Implementar gráficos com dados reais
+            // Por enquanto, manter placeholders
+        }
+
+        // Documents
+        async function loadClientSelect() {
+            updateClientSelects();
+        }
+
+        async function loadClientDocuments() {
+            const clientName = document.getElementById('clientSelect').value;
+            if (!clientName) return;
+            
+            currentClient = clientName;
+            
+            try {
+                const response = await apiCall(`/documents/${clientName}`);
+                const data = await response.json();
+                renderDocumentsList(data.documents);
+            } catch (error) {
+                console.error('Error loading documents:', error);
+            }
+        }
+
+        function renderDocumentsList(documents) {
+            const container = document.getElementById('documentsList');
+            container.innerHTML = '';
+            
+            if (!documents || documents.length === 0) {
+                container.innerHTML = `
+                    <div class="card text-center" style="color: var(--color-text-muted); padding: var(--space-12);">
+                        Nessun documento per questo cliente
+                    </div>
+                `;
+                return;
+            }
+            
+            documents.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.style.padding = 'var(--space-4)';
+                
+                const statusBadge = getStatusBadge(doc.processing_status);
+                const reviewBadge = getReviewBadge(doc.review_status);
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <h4 class="font-semibold" style="color: var(--color-text-primary);">${doc.filename}</h4>
+                            <p class="text-sm mt-1" style="color: var(--color-text-muted);">
+                                ${doc.file_type} • ${formatDate(doc.upload_date)} • ${formatSize(doc.file_size)}
+                            </p>
+                            ${doc.classification ? `<p class="text-sm mt-2" style="color: var(--color-text-secondary);">Classificazione: ${doc.classification.categoria}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${statusBadge}
+                            ${reviewBadge}
+                            <button onclick="viewDocument(${doc.id})" class="btn btn-ghost text-sm">Dettagli</button>
+                            ${doc.review_status === 'pending' ? `<button onclick="confirmReview(${doc.id})" class="btn btn-primary text-sm">Conferma</button>` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'pending': '<span class="badge badge-neutral">In attesa</span>',
+                'processing': '<span class="badge badge-warning">Elaborazione</span>',
+                'completed': '<span class="badge badge-success">Completato</span>',
+                'error': '<span class="badge badge-error">Errore</span>'
+            };
+            return badges[status] || badges['pending'];
+        }
+
+        function getReviewBadge(status) {
+            const badges = {
+                'pending': '<span class="badge badge-warning">Da rivedere</span>',
+                'confirmed': '<span class="badge badge-success">Confermato</span>'
+            };
+            return badges[status] || badges['pending'];
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('it-IT');
+        }
+
+        function formatSize(bytes) {
+            if (!bytes) return '';
+            const mb = bytes / (1024 * 1024);
+            return mb < 1 ? `${(bytes / 1024).toFixed(1)} KB` : `${mb.toFixed(1)} MB`;
+        }
+
+        async function viewDocument(docId) {
+            try {
+                const response = await apiCall(`/documents/${currentClient}/${docId}`);
+                const data = await response.json();
+                // Implementare modal di dettaglio
+                console.log('Document details:', data);
+            } catch (error) {
+                console.error('Error loading document:', error);
+            }
+        }
+
+        async function confirmReview(docId) {
+            try {
+                const response = await apiCall(`/documents/${docId}/confirm-review`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                alert(data.message);
+                loadClientDocuments();
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            }
+        }
+
+        // Upload
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const clientName = document.getElementById('clientSelect').value;
+            if (!clientName) {
+                alert('Seleziona un cliente prima di caricare un documento');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('client_name', clientName);
+            
+            try {
+                const response = await fetch('/upload-client-doc', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': csrfToken },
+                    body: formData,
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                alert(data.message);
+                loadClientDocuments();
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            }
+            
+            input.value = '';
+        }
+
         // Chat
+        async function setChatClient() {
+            const clientName = document.getElementById('chatClientSelect').value;
+            if (!clientName) return;
+            
+            try {
+                const response = await apiCall('/chat/set-client', {
+                    method: 'POST',
+                    body: JSON.stringify({ client_name: clientName })
+                });
+                const data = await response.json();
+                chatClient = data.client;
+                document.getElementById('chatClientInfo').textContent = 
+                    `${data.client.document_count} documenti`;
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            }
+        }
+
+        async function clearChatContext() {
+            try {
+                const response = await apiCall('/chat/clear-client', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                chatClient = null;
+                document.getElementById('chatClientInfo').textContent = '';
+                document.getElementById('chatClientSelect').value = '';
+                alert(data.message);
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            }
+        }
+
         async function sendMessage() {
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
@@ -382,6 +637,11 @@
                 });
                 const data = await response.json();
                 addMessage(data.response, 'ai');
+                
+                // Mostrare fontes se disponíveis
+                if (data.sources && data.sources.length > 0) {
+                    addMessage(`Fonti: ${data.sources.map(s => `${s.filename} (p. ${s.page})`).join(', ')}`, 'ai');
+                }
             } catch (error) {
                 addMessage('Errore: ' + error.message, 'ai');
             }
@@ -396,7 +656,7 @@
                 const bubble = document.createElement('div');
                 bubble.className = 'chat-bubble';
                 const p = document.createElement('p');
-                p.textContent = text; // Safe - escapes HTML
+                p.textContent = text;
                 bubble.appendChild(p);
                 div.appendChild(bubble);
             } else {
@@ -410,7 +670,7 @@
                 const p = document.createElement('p');
                 p.style.color = 'var(--color-text-primary)';
                 p.style.whiteSpace = 'pre-wrap';
-                p.textContent = text; // Safe - escapes HTML
+                p.textContent = text;
                 bubble.appendChild(p);
                 div.appendChild(bubble);
             }
@@ -481,97 +741,32 @@
             }
         }
 
-        // Upload
-        async function uploadFile(input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            const formData = new FormData();
-            formData.append('file', file);
-
-            const chatSection = document.getElementById('chatSection');
-            const isChatSection = chatSection && !chatSection.classList.contains('hidden');
-
-            if (isChatSection) {
-                addMessage(`Caricamento file: ${file.name}`, 'user');
-            }
-
-            try {
-                const response = await fetch('/upload', {
-                    method: 'POST',
-                    headers: { 'X-CSRF-Token': csrfToken },
-                    body: formData,
-                    credentials: 'include'
-                });
-                const data = await response.json();
-                
-                if (isChatSection) {
-                    addMessage(data.message, 'ai');
-                } else {
-                    alert(data.message);
-                }
-            } catch (error) {
-                if (isChatSection) {
-                    addMessage('Errore: ' + error.message, 'ai');
-                } else {
-                    alert('Errore: ' + error.message);
-                }
-            }
-
-            input.value = '';
-        }
-
-        // Charts
-        function initCharts() {
-            const docsCtx = document.getElementById('docsChart').getContext('2d');
-            new Chart(docsCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Fatture', 'Ricevute', 'F24', 'Bilanci', 'Contratti'],
-                    datasets: [{
-                        data: [35, 25, 15, 15, 10],
-                        backgroundColor: ['#2563eb', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
-                }
-            });
-
-            const activityCtx = document.getElementById('activityChart').getContext('2d');
-            new Chart(activityCtx, {
-                type: 'line',
-                data: {
-                    labels: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'],
-                    datasets: [{
-                        label: 'Documenti',
-                        data: [12, 19, 15, 22, 18, 8, 5],
-                        borderColor: '#2563eb',
-                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                        fill: true,
-                        tension: 0.4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        y: { grid: { color: '#e5e5e5' } },
-                        x: { grid: { color: '#e5e5e5' } }
-                    }
-                }
-            });
-        }
-
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            initCharts();
+            // Check if already logged in
+            checkAuth();
         });
+
+        async function checkAuth() {
+            try {
+                const response = await fetch('/auth/me', { credentials: 'include' });
+                if (response.ok) {
+                    const user = await response.json();
+                    currentUser = user;
+                    // Get CSRF token from cookie
+                    csrfToken = document.cookie.split('; ').find(row => row.startsWith('csrf_token='))?.split('=')[1];
+                    
+                    document.getElementById('loginModal').classList.remove('active');
+                    document.getElementById('mainApp').classList.remove('hidden');
+                    document.getElementById('userInfo').textContent = `Benvenuto, ${currentUser.username}`;
+                    
+                    loadClients();
+                    loadDashboardStats();
+                }
+            } catch (error) {
+                // Not logged in, show login modal
+            }
+        }
     </script>
 </body>
 </html>

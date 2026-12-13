@@ -56,3 +56,10 @@ clienti/
 # Arquivos temporários
 tmp/
 temp/
+
+# Banco de dados local
+documents.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

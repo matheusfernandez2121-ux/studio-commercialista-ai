@@ -28,6 +28,8 @@ from app.dependencies import (
 )
 from app.session_manager import SessionManager
 from app.audit import AuditMiddleware
+from app.database import get_db
+from app.document_processor import get_processor
 from chat import DocumentChat
 from classifier import DocumentClassifier
 
@@ -66,6 +68,10 @@ session_manager = SessionManager()
 # Document chat
 chat = DocumentChat(clienti_dir=str(CLIENTI_DIR), upload_dir=str(UPLOAD_DIR))
 classifier = DocumentClassifier()
+
+# Database and processor
+db = get_db()
+processor = get_processor()
 
 
 def normalize_client_name(name: str) -> str:
@@ -406,7 +412,26 @@ async def upload_client_doc(
     with open(file_path, 'wb') as f:
         f.write(content)
     
-    return {"message": f"✅ Documento '{file.filename}' adicionado a {client_folder}!"}
+    # Processar documento
+    result = processor.process_upload(
+        str(file_path),
+        client_folder,
+        file.filename
+    )
+    
+    if result.get('success'):
+        return {
+            "message": f"✅ Documento '{file.filename}' adicionado a {client_folder} e processado!",
+            "doc_id": result['doc_id'],
+            "classification": result.get('classification'),
+            "pages": result.get('pages', 0)
+        }
+    else:
+        return {
+            "message": f"⚠️ Documento '{file.filename}' adicionado a {client_folder}, mas houve erro no processamento.",
+            "doc_id": result['doc_id'],
+            "error": result.get('error')
+        }
 
 
 @app.post("/delete-doc")
@@ -449,10 +474,56 @@ async def chat_endpoint(request: dict, req: Request):
     if not message:
         raise HTTPException(status_code=400, detail="Mensagem é obrigatória")
     
-    # Para MVP, usa chat global
-    # TODO: Migrar para sessões isoladas por usuário
-    response = chat.chat(message)
-    return {"response": response}
+    # Verificar se há cliente selecionado
+    client_info = chat.get_client_info()
+    
+    # Se não há cliente, verificar se mensagem é sobre busca
+    if not client_info:
+        # Tentar extrair nome do cliente da mensagem
+        # Por enquanto, usar chat global
+        response = chat.chat(message)
+        return {"response": response, "client": None}
+    
+    # Buscar documentos relevantes antes de chamar IA
+    search_results = chat.search_client_documents(message, limit=5)
+    
+    # Construir contexto com trechos relevantes
+    if search_results:
+        context_parts = []
+        for result in search_results:
+            context_parts.append(
+                f"=== {result['filename']} (Página {result['page_number']}) ===\n"
+                f"{result['text_content']}\n"
+            )
+        
+        # Adicionar contexto temporário para esta mensagem
+        original_context = chat.document_context
+        chat.document_context = "\n".join(context_parts)
+        
+        response = chat.chat(message)
+        
+        # Restaurar contexto original
+        chat.document_context = original_context
+        
+        return {
+            "response": response,
+            "client": client_info,
+            "sources": [
+                {
+                    "filename": r['filename'],
+                    "page": r['page_number']
+                }
+                for r in search_results
+            ]
+        }
+    else:
+        # Sem resultados de busca, usar contexto completo do cliente
+        response = chat.chat(message)
+        return {
+            "response": response,
+            "client": client_info,
+            "sources": []
+        }
 
 
 @app.post("/load-clients")
@@ -475,6 +546,145 @@ async def search_client(request: dict, req: Request):
     
     result = chat.search_client(str(CLIENTI_DIR), name)
     return {"message": str(result)}
+
+
+# Document management endpoints
+@app.get("/documents/{client_name}")
+async def get_client_documents(client_name: str, request: Request):
+    """Obtém documentos de um cliente"""
+    await get_current_user(request)
+    
+    client_folder = find_client_folder(client_name)
+    docs = db.get_documents_by_client(client_folder)
+    
+    return {
+        "client_name": client_folder,
+        "documents": docs,
+        "count": len(docs)
+    }
+
+
+@app.get("/documents/{client_name}/{doc_id}")
+async def get_document_detail(client_name: str, doc_id: int, request: Request):
+    """Obtém detalhes de um documento"""
+    await get_current_user(request)
+    
+    doc = db.get_document(doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    
+    # Verificar se pertence ao cliente
+    client_folder = find_client_folder(client_name)
+    if doc['client_name'] != client_folder:
+        raise HTTPException(status_code=403, detail="Documento não pertence a este cliente")
+    
+    # Obter páginas
+    pages = db.get_document_pages(doc_id)
+    
+    return {
+        "document": doc,
+        "pages": pages
+    }
+
+
+@app.post("/documents/{doc_id}/confirm-review")
+async def confirm_document_review(doc_id: int, req: Request):
+    """Confirma revisão de documento"""
+    await verify_csrf(req)
+    
+    doc = db.get_document(doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    
+    db.confirm_review(doc_id)
+    return {"message": "Documento confirmado com sucesso"}
+
+
+@app.post("/documents/{doc_id}/reprocess")
+async def reprocess_document(doc_id: int, req: Request):
+    """Reprocessa documento"""
+    await verify_csrf(req)
+    
+    doc = db.get_document(doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    
+    result = processor.process_document(doc_id)
+    return result
+
+
+# Chat context endpoints
+@app.post("/chat/set-client")
+async def set_chat_client(request: dict, req: Request):
+    """Define cliente para contexto do chat"""
+    await verify_csrf(req)
+    
+    client_name = request.get("client_name", "")
+    if not client_name:
+        raise HTTPException(status_code=400, detail="Nome do cliente é obrigatório")
+    
+    client_folder = find_client_folder(client_name)
+    
+    # Verificar se cliente existe
+    client_path = CLIENTI_DIR / client_folder
+    if not client_path.exists():
+        raise HTTPException(status_code=404, detail=f"Cliente '{client_name}' não encontrado")
+    
+    # Definir contexto
+    success = chat.set_client_context(client_folder)
+    
+    if success:
+        client_info = chat.get_client_info()
+        return {
+            "message": f"Contexto definido para {client_folder}",
+            "client": client_info
+        }
+    else:
+        raise HTTPException(status_code=500, detail="Erro ao definir contexto")
+
+
+@app.post("/chat/clear-client")
+async def clear_chat_client(req: Request):
+    """Limpa contexto de cliente do chat"""
+    await verify_csrf(req)
+    
+    chat.clear_client_context()
+    return {"message": "Contexto de cliente limpo"}
+
+
+@app.get("/chat/client-info")
+async def get_chat_client_info(request: Request):
+    """Obtém informações do cliente atual no chat"""
+    await get_current_user(request)
+    
+    client_info = chat.get_client_info()
+    return {"client": client_info}
+
+
+# Dashboard stats
+@app.get("/documents/stats")
+async def get_documents_stats(request: Request):
+    """Obtém estatísticas para dashboard"""
+    await get_current_user(request)
+    
+    # Total de clientes
+    total_clients = len([d for d in CLIENTI_DIR.iterdir() if d.is_dir()]) if CLIENTI_DIR.exists() else 0
+    
+    # Estatísticas de documentos
+    stats = db.get_stats()
+    
+    # Calcular pendências
+    pending_review = stats.get('status_counts', {}).get('completed', 0)
+    error_count = stats.get('status_counts', {}).get('error', 0)
+    
+    return {
+        "total_clients": total_clients,
+        "total_documents": stats.get('total_documents', 0),
+        "pending_review": pending_review,
+        "error_count": error_count,
+        "status_counts": stats.get('status_counts', {}),
+        "client_counts": stats.get('client_counts', {})
+    }
 
 
 @app.post("/test-network-path")

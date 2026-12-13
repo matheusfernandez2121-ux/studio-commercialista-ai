@@ -11,6 +11,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.security import validate_file_path, sanitize_filename, generate_safe_filename
+from app.database import get_db
+from app.document_processor import get_processor
 
 
 class DocumentChat:
@@ -23,6 +25,9 @@ class DocumentChat:
         self.clienti_dir = Path(clienti_dir or str(Path(__file__).parent / "clienti")).resolve()
         self.upload_dir = Path(upload_dir or str(Path(__file__).parent / "uploads")).resolve()
         self.upload_dir.mkdir(exist_ok=True)
+        self.db = get_db()
+        self.processor = get_processor()
+        self.current_client = None  # Cliente selecionado para contexto
 
     def read_file(self, file_path: str) -> str:
         """Lê o conteúdo de um arquivo"""
@@ -148,15 +153,15 @@ Quando analisar documentos, seja preciso e cite os dados."""
         if self.document_context:
             messages.append({
                 "role": "system",
-                "content": f"""DADOS DOS CLIENTES CARREGADOS NO SISTEMA:
+                "content": f"""DADOS DOS DOCUMENTOS DO CLIENTE {self.current_client}:
 {self.document_context}
 
 INSTRUÇÕES IMPORTANTES:
-1. Os dados acima são REAIS e foram carregados do sistema do usuário
-2. Quando o usuário perguntar sobre clientes, USE OS DADOS ACIMA
-3. NÃO diga que não tem acesso - os dados estão aqui no contexto
-4. Liste os nomes, codici fiscali, e outras informações conforme solicitado
-5. Se perguntar "todos os clientes", liste TODOS que estão nos dados acima"""
+1. Os dados acima são REAIS e foram extraídos dos documentos do cliente
+2. Quando o usuário perguntar sobre documentos, USE OS DADOS ACIMA
+3. Cite o arquivo e página quando possível
+4. Se não encontrar informação, diga claramente que não foi encontrada
+5. NÃO invente dados fiscais ou informações não presentes nos documentos"""
             })
 
         # Adicionar histórico da conversa
@@ -186,12 +191,64 @@ INSTRUÇÕES IMPORTANTES:
         """Limpa o contexto e histórico"""
         self.document_context = ""
         self.conversation_history = []
+        self.current_client = None
         print("🧹 Contexto limpo")
 
     def clear_history(self):
         """Limpa apenas o histórico da conversa"""
         self.conversation_history = []
         print("🧹 Histórico limpo")
+
+    def set_client_context(self, client_name: str) -> bool:
+        """
+        Define cliente para contexto do chat.
+        Carrega documentos do cliente no contexto.
+        """
+        # Verificar se cliente existe
+        client_path = self.clienti_dir / client_name
+        if not client_path.exists():
+            return False
+        
+        self.current_client = client_name
+        
+        # Carregar contexto dos documentos do cliente
+        context = self.processor.get_client_context(client_name)
+        self.document_context = context
+        
+        # Limpar histórico ao trocar de cliente
+        self.conversation_history = []
+        
+        return True
+
+    def clear_client_context(self):
+        """Limpa contexto de cliente específico"""
+        self.current_client = None
+        self.document_context = ""
+        self.conversation_history = []
+
+    def search_client_documents(self, query: str, limit: int = 5) -> List[Dict]:
+        """
+        Busca nos documentos do cliente atual.
+        Retorna trechos relevantes.
+        """
+        if not self.current_client:
+            return []
+        
+        return self.processor.search_in_client_documents(
+            self.current_client, query, limit
+        )
+
+    def get_client_info(self) -> Optional[Dict]:
+        """Retorna informações do cliente atual"""
+        if not self.current_client:
+            return None
+        
+        docs = self.db.get_documents_by_client(self.current_client)
+        return {
+            "client_name": self.current_client,
+            "document_count": len(docs),
+            "documents": docs
+        }
 
     def search_client(self, client_dir: str, name: str) -> Dict:
         """Busca cliente por nome na pasta clienti"""
