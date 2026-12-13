@@ -6,14 +6,19 @@
     <title>Studio Commercialista AI</title>
     <link rel="stylesheet" href="/static/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <!-- Login Modal -->
     <div id="loginModal" class="modal-overlay active">
-        <div class="modal">
-            <h2 class="text-2xl font-semibold mb-6">Accesso</h2>
+        <div class="modal animate-scale-in">
+            <div class="modal-header">
+                <h2 class="modal-title">Accesso</h2>
+            </div>
             <form id="loginForm">
-                <div class="mb-4">
+                <div class="mb-6">
                     <label class="label" for="username">Username</label>
                     <input type="text" id="username" name="username" required class="input" placeholder="Inserisci username">
                 </div>
@@ -22,7 +27,7 @@
                     <input type="password" id="password" name="password" required class="input" placeholder="Inserisci password">
                 </div>
                 <div id="loginError" class="text-sm mb-4 hidden" style="color: var(--color-error);"></div>
-                <button type="submit" class="btn btn-primary w-full">Accedi</button>
+                <button type="submit" class="btn btn-primary w-full btn-lg">Accedi</button>
             </form>
         </div>
     </div>
@@ -31,8 +36,17 @@
         <!-- Sidebar -->
         <aside class="flex flex-col border-r" style="width: var(--sidebar-width); background-color: var(--color-bg-card); border-color: var(--color-border);">
             <div class="p-6 border-b" style="border-color: var(--color-border);">
-                <h1 class="text-xl font-semibold" style="color: var(--color-text-primary);">Studio AI</h1>
-                <p class="text-sm mt-1" style="color: var(--color-text-muted);">Commercialista</p>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, var(--color-accent), var(--color-accent-hover));">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-semibold" style="color: var(--color-text-primary);">Studio AI</h1>
+                        <p class="text-sm" style="color: var(--color-text-muted);">Commercialista</p>
+                    </div>
+                </div>
                 <div id="userInfo" class="mt-4 text-sm" style="color: var(--color-text-secondary);"></div>
             </div>
 
@@ -69,7 +83,7 @@
             <div class="p-4 border-t" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full" style="background-color: var(--color-success);"></span>
+                        <span class="w-2 h-2 rounded-full animate-pulse" style="background-color: var(--color-success);"></span>
                         <span class="text-sm" style="color: var(--color-text-secondary);">Online</span>
                     </div>
                     <button onclick="logout()" class="text-sm" style="color: var(--color-error);">Esci</button>
@@ -83,45 +97,90 @@
                 <h2 id="pageTitle" class="text-2xl font-semibold" style="color: var(--color-text-primary);">Dashboard</h2>
             </header>
 
-            <div class="p-8">
+            <div class="p-8" style="max-width: var(--content-max-width); margin: 0 auto;">
                 <!-- Dashboard Section -->
-                <section id="dashboardSection" class="space-y-6">
+                <section id="dashboardSection" class="space-y-6 animate-fade-in">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6" id="statsGrid">
-                        <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Clienti Totali</p>
-                            <p class="text-3xl font-semibold" id="totalClients" style="color: var(--color-text-primary);">0</p>
+                        <div class="card animate-slide-up" style="animation-delay: 0.1s;">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm mb-2" style="color: var(--color-text-muted);">Clienti Totali</p>
+                                    <p class="text-3xl font-semibold" id="totalClients" style="color: var(--color-text-primary);">0</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: var(--color-accent-light);">
+                                    <svg class="w-6 h-6" style="color: var(--color-accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Documenti</p>
-                            <p class="text-3xl font-semibold" id="totalDocuments" style="color: var(--color-text-primary);">0</p>
+                        <div class="card animate-slide-up" style="animation-delay: 0.2s;">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm mb-2" style="color: var(--color-text-muted);">Documenti</p>
+                                    <p class="text-3xl font-semibold" id="totalDocuments" style="color: var(--color-text-primary);">0</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: var(--color-success-light);">
+                                    <svg class="w-6 h-6" style="color: var(--color-success);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">In Revisione</p>
-                            <p class="text-3xl font-semibold" id="pendingReview" style="color: var(--color-text-primary);">0</p>
+                        <div class="card animate-slide-up" style="animation-delay: 0.3s;">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm mb-2" style="color: var(--color-text-muted);">In Revisione</p>
+                                    <p class="text-3xl font-semibold" id="pendingReview" style="color: var(--color-warning);">0</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: var(--color-warning-light);">
+                                    <svg class="w-6 h-6" style="color: var(--color-warning);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card">
-                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Errori</p>
-                            <p class="text-3xl font-semibold" id="errorCount" style="color: var(--color-error);">0</p>
+                        <div class="card animate-slide-up" style="animation-delay: 0.4s;">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm mb-2" style="color: var(--color-text-muted);">Errori</p>
+                                    <p class="text-3xl font-semibold" id="errorCount" style="color: var(--color-error);">0</p>
+                                </div>
+                                <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: var(--color-error-light);">
+                                    <svg class="w-6 h-6" style="color: var(--color-error);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                    </svg>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div class="card">
-                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Documenti per Cliente</h3>
+                        <div class="card animate-slide-up" style="animation-delay: 0.5s;">
+                            <div class="card-header">
+                                <h3 class="card-title">Documenti per Cliente</h3>
+                            </div>
                             <canvas id="docsChart" height="200"></canvas>
                         </div>
-                        <div class="card">
-                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Stato Elaborazione</h3>
+                        <div class="card animate-slide-up" style="animation-delay: 0.6s;">
+                            <div class="card-header">
+                                <h3 class="card-title">Stato Elaborazione</h3>
+                            </div>
                             <canvas id="statusChart" height="200"></canvas>
                         </div>
                     </div>
                 </section>
 
                 <!-- Clients Section -->
-                <section id="clientsSection" class="hidden space-y-6">
+                <section id="clientsSection" class="hidden space-y-6 animate-fade-in">
                     <div class="flex items-center justify-between gap-4">
                         <input type="text" id="searchClient" placeholder="Cerca cliente..." class="input" style="max-width: 16rem;">
-                        <button onclick="createClient()" class="btn btn-primary">Nuovo Cliente</button>
+                        <button onclick="createClient()" class="btn btn-primary">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Nuovo Cliente
+                        </button>
                     </div>
 
                     <div class="card" style="padding: 0; overflow: hidden;">
@@ -141,7 +200,7 @@
                 </section>
 
                 <!-- Documents Section -->
-                <section id="documentsSection" class="hidden space-y-6">
+                <section id="documentsSection" class="hidden space-y-6 animate-fade-in">
                     <div class="flex items-center justify-between gap-4">
                         <div>
                             <select id="clientSelect" class="input" style="max-width: 20rem;" onchange="loadClientDocuments()">
@@ -149,7 +208,12 @@
                             </select>
                         </div>
                         <div class="flex gap-2">
-                            <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Carica Documento</button>
+                            <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                Carica Documento
+                            </button>
                             <input type="file" id="uploadInput" class="hidden" onchange="uploadFile(this)">
                         </div>
                     </div>
@@ -160,7 +224,7 @@
                 </section>
 
                 <!-- Chat Section -->
-                <section id="chatSection" class="hidden space-y-6">
+                <section id="chatSection" class="hidden space-y-6 animate-fade-in">
                     <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 32rem;">
                         <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--color-border); background-color: var(--color-bg-secondary);">
                             <div class="flex items-center gap-4">
@@ -227,7 +291,7 @@
                     currentUser = data.user;
                     csrfToken = data.csrf_token;
                     
-                    // Show main app
+                    // Show main app with animation
                     document.getElementById('loginModal').classList.remove('active');
                     document.getElementById('mainApp').classList.remove('hidden');
                     document.getElementById('userInfo').textContent = `Benvenuto, ${currentUser.username}`;
@@ -266,7 +330,9 @@
         // Navigation
         function showSection(section) {
             document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
-            document.getElementById(section + 'Section').classList.remove('hidden');
+            const targetSection = document.getElementById(section + 'Section');
+            targetSection.classList.remove('hidden');
+            targetSection.classList.add('animate-fade-in');
             
             document.querySelectorAll('.sidebar-item').forEach(btn => {
                 btn.classList.remove('active');
@@ -338,6 +404,7 @@
             clientList.forEach(client => {
                 const displayName = client.replace(/_/g, ' ');
                 const row = document.createElement('tr');
+                row.style.animation = 'slideIn 0.3s ease-out';
                 
                 // Client name
                 const nameCell = document.createElement('td');
@@ -362,9 +429,7 @@
                 const actionsCell = document.createElement('td');
                 
                 const viewDocsBtn = document.createElement('button');
-                viewDocsBtn.className = 'btn btn-ghost';
-                viewDocsBtn.style.padding = 'var(--space-1) var(--space-2)';
-                viewDocsBtn.style.fontSize = 'var(--font-size-xs)';
+                viewDocsBtn.className = 'btn btn-ghost btn-sm';
                 viewDocsBtn.textContent = 'Documenti';
                 viewDocsBtn.onclick = () => {
                     document.getElementById('clientSelect').value = client;
@@ -374,19 +439,15 @@
                 actionsCell.appendChild(viewDocsBtn);
                 
                 const deleteBtn = document.createElement('button');
-                deleteBtn.className = 'btn btn-ghost';
+                deleteBtn.className = 'btn btn-ghost btn-sm';
                 deleteBtn.style.color = 'var(--color-error)';
-                deleteBtn.style.padding = 'var(--space-1) var(--space-2)';
-                deleteBtn.style.fontSize = 'var(--font-size-xs)';
                 deleteBtn.textContent = 'Elimina';
                 deleteBtn.onclick = () => deleteClient(client);
                 actionsCell.appendChild(deleteBtn);
                 
                 const renameBtn = document.createElement('button');
-                renameBtn.className = 'btn btn-ghost';
+                renameBtn.className = 'btn btn-ghost btn-sm';
                 renameBtn.style.color = 'var(--color-accent)';
-                renameBtn.style.padding = 'var(--space-1) var(--space-2)';
-                renameBtn.style.fontSize = 'var(--font-size-xs)';
                 renameBtn.textContent = 'Rinomina';
                 renameBtn.onclick = () => renameClient(client);
                 actionsCell.appendChild(renameBtn);
@@ -466,16 +527,21 @@
             
             if (!documents || documents.length === 0) {
                 container.innerHTML = `
-                    <div class="card text-center" style="color: var(--color-text-muted); padding: var(--space-12);">
-                        Nessun documento per questo cliente
+                    <div class="card empty-state">
+                        <svg class="empty-state-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h4 class="empty-state-title">Nessun documento</h4>
+                        <p class="empty-state-description">Carica un documento per iniziare</p>
                     </div>
                 `;
                 return;
             }
             
-            documents.forEach(doc => {
+            documents.forEach((doc, index) => {
                 const card = document.createElement('div');
-                card.className = 'card';
+                card.className = 'card animate-slide-up';
+                card.style.animationDelay = `${index * 0.1}s`;
                 card.style.padding = 'var(--space-4)';
                 
                 const statusBadge = getStatusBadge(doc.processing_status);
@@ -493,8 +559,8 @@
                         <div class="flex items-center gap-2">
                             ${statusBadge}
                             ${reviewBadge}
-                            <button onclick="viewDocument(${doc.id})" class="btn btn-ghost text-sm">Dettagli</button>
-                            ${doc.review_status === 'pending' ? `<button onclick="confirmReview(${doc.id})" class="btn btn-primary text-sm">Conferma</button>` : ''}
+                            <button onclick="viewDocument(${doc.id})" class="btn btn-ghost btn-sm">Dettagli</button>
+                            ${doc.review_status === 'pending' ? `<button onclick="confirmReview(${doc.id})" class="btn btn-primary btn-sm">Conferma</button>` : ''}
                         </div>
                     </div>
                 `;
@@ -650,7 +716,7 @@
         function addMessage(text, type) {
             const container = document.getElementById('chatMessages');
             const div = document.createElement('div');
-            div.className = `chat-message ${type}`;
+            div.className = `chat-message ${type} animate-slide-up`;
 
             if (type === 'user') {
                 const bubble = document.createElement('div');
