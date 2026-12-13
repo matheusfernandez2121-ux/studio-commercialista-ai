@@ -2,6 +2,7 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 import uvicorn
 import shutil
@@ -35,6 +36,9 @@ from classifier import DocumentClassifier
 # Para criar primeiro admin, use script create_admin.py
 
 app = FastAPI(title="Studio Commercialista AI")
+
+# Static files
+app.mount("/static", StaticFiles(directory="templates"), name="static")
 
 # CORS - configurável via variável de ambiente
 app.add_middleware(

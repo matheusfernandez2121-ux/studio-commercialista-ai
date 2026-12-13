@@ -4,126 +4,114 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Studio Commercialista AI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        .sidebar-item:hover { background: #f3f4f6; }
-        .sidebar-item.active { background: #e5e7eb; font-weight: 500; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
-    </style>
 </head>
-<body class="bg-gray-50 text-gray-900 min-h-screen">
+<body>
     <!-- Login Modal -->
-    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white p-8 rounded-lg shadow-lg w-96">
-            <h2 class="text-2xl font-semibold mb-4">Login</h2>
+    <div id="loginModal" class="modal-overlay active">
+        <div class="modal">
+            <h2 class="text-2xl font-semibold mb-6">Accesso</h2>
             <form id="loginForm">
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                    <input type="text" id="username" name="username" required
-                           class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    <label class="label" for="username">Username</label>
+                    <input type="text" id="username" name="username" required class="input" placeholder="Inserisci username">
                 </div>
                 <div class="mb-6">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                    <input type="password" id="password" name="password" required
-                           class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    <label class="label" for="password">Password</label>
+                    <input type="password" id="password" name="password" required class="input" placeholder="Inserisci password">
                 </div>
-                <div id="loginError" class="text-red-600 text-sm mb-4 hidden"></div>
-                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
-                    Login
-                </button>
+                <div id="loginError" class="text-sm mb-4 hidden" style="color: var(--color-error);"></div>
+                <button type="submit" class="btn btn-primary w-full">Accedi</button>
             </form>
         </div>
     </div>
 
     <div class="flex h-screen hidden" id="mainApp">
         <!-- Sidebar -->
-        <aside class="w-64 bg-white border-r border-gray-200 flex flex-col">
-            <div class="p-6 border-b border-gray-200">
-                <h1 class="text-xl font-semibold text-gray-800">Studio AI</h1>
-                <p class="text-sm text-gray-500">Commercialista</p>
-                <div id="userInfo" class="mt-4 text-sm text-gray-600"></div>
+        <aside class="flex flex-col border-r" style="width: var(--sidebar-width); background-color: var(--color-bg-card); border-color: var(--color-border);">
+            <div class="p-6 border-b" style="border-color: var(--color-border);">
+                <h1 class="text-xl font-semibold" style="color: var(--color-text-primary);">Studio AI</h1>
+                <p class="text-sm mt-1" style="color: var(--color-text-muted);">Commercialista</p>
+                <div id="userInfo" class="mt-4 text-sm" style="color: var(--color-text-secondary);"></div>
             </div>
 
             <nav class="flex-1 p-4 space-y-1">
-                <button onclick="showSection('dashboard')" class="sidebar-item active w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="showSection('dashboard')" class="sidebar-item active">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
                     </svg>
                     <span>Dashboard</span>
                 </button>
 
-                <button onclick="showSection('clients')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="showSection('clients')" class="sidebar-item">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                     </svg>
                     <span>Clienti</span>
                 </button>
 
-                <button onclick="showSection('documents')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="showSection('documents')" class="sidebar-item">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                     <span>Documenti</span>
                 </button>
 
-                <button onclick="showSection('chat')" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2 rounded-lg text-left text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="showSection('chat')" class="sidebar-item">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
                     </svg>
                     <span>Chat AI</span>
                 </button>
             </nav>
 
-            <div class="p-4 border-t border-gray-200">
+            <div class="p-4 border-t" style="border-color: var(--color-border);">
                 <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
-                        <span class="w-2 h-2 bg-green-500 rounded-full"></span>
-                        <span class="text-sm text-gray-600">Online</span>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full" style="background-color: var(--color-success);"></span>
+                        <span class="text-sm" style="color: var(--color-text-secondary);">Online</span>
                     </div>
-                    <button onclick="logout()" class="text-sm text-red-600 hover:text-red-800">Logout</button>
+                    <button onclick="logout()" class="text-sm" style="color: var(--color-error);">Esci</button>
                 </div>
             </div>
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto bg-gray-50">
-            <header class="bg-white border-b border-gray-200 px-8 py-4">
-                <h2 id="pageTitle" class="text-2xl font-semibold text-gray-800">Dashboard</h2>
+        <main class="flex-1 overflow-y-auto" style="background-color: var(--color-bg-primary);">
+            <header class="px-8 py-4 border-b" style="background-color: var(--color-bg-card); border-color: var(--color-border);">
+                <h2 id="pageTitle" class="text-2xl font-semibold" style="color: var(--color-text-primary);">Dashboard</h2>
             </header>
 
             <div class="p-8">
                 <!-- Dashboard Section -->
                 <section id="dashboardSection" class="space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <p class="text-sm text-gray-500">Clienti Totali</p>
-                            <p class="text-3xl font-semibold text-gray-800">5</p>
+                        <div class="card">
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Clienti Totali</p>
+                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">5</p>
                         </div>
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <p class="text-sm text-gray-500">Documenti</p>
-                            <p class="text-3xl font-semibold text-gray-800">8</p>
+                        <div class="card">
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Documenti</p>
+                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">8</p>
                         </div>
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <p class="text-sm text-gray-500">Scadenze</p>
-                            <p class="text-3xl font-semibold text-gray-800">3</p>
+                        <div class="card">
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Scadenze</p>
+                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">3</p>
                         </div>
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <p class="text-sm text-gray-500">Completato</p>
-                            <p class="text-3xl font-semibold text-gray-800">98%</p>
+                        <div class="card">
+                            <p class="text-sm mb-2" style="color: var(--color-text-muted);">Completato</p>
+                            <p class="text-3xl font-semibold" style="color: var(--color-text-primary);">98%</p>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <h3 class="text-lg font-semibold mb-4">Distribuzione Documenti</h3>
+                        <div class="card">
+                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Distribuzione Documenti</h3>
                             <canvas id="docsChart" height="200"></canvas>
                         </div>
-                        <div class="bg-white p-6 rounded-lg border border-gray-200">
-                            <h3 class="text-lg font-semibold mb-4">Attività Settimanale</h3>
+                        <div class="card">
+                            <h3 class="text-lg font-semibold mb-4" style="color: var(--color-text-primary);">Attività Settimanale</h3>
                             <canvas id="activityChart" height="200"></canvas>
                         </div>
                     </div>
@@ -131,20 +119,20 @@
 
                 <!-- Clients Section -->
                 <section id="clientsSection" class="hidden space-y-6">
-                    <div class="flex items-center justify-between">
-                        <input type="text" id="searchClient" placeholder="Cerca cliente..." class="px-4 py-2 border border-gray-300 rounded-lg w-64">
-                        <button onclick="createClient()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Nuovo Cliente</button>
+                    <div class="flex items-center justify-between gap-4">
+                        <input type="text" id="searchClient" placeholder="Cerca cliente..." class="input" style="max-width: 16rem;">
+                        <button onclick="createClient()" class="btn btn-primary">Nuovo Cliente</button>
                     </div>
 
-                    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                        <table class="w-full">
-                            <thead class="bg-gray-50">
+                    <div class="card" style="padding: 0; overflow: hidden;">
+                        <table class="table">
+                            <thead>
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Cliente</th>
-                                    <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Codice Fiscale</th>
-                                    <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Documenti</th>
-                                    <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Stato</th>
-                                    <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Azioni</th>
+                                    <th>Cliente</th>
+                                    <th>Codice Fiscale</th>
+                                    <th>Documenti</th>
+                                    <th>Stato</th>
+                                    <th>Azioni</th>
                                 </tr>
                             </thead>
                             <tbody id="clientsTableBody">
@@ -155,29 +143,29 @@
 
                 <!-- Documents Section -->
                 <section id="documentsSection" class="hidden space-y-6">
-                    <div class="flex items-center justify-between">
-                        <p class="text-gray-600">Gestione documenti</p>
-                        <button onclick="document.getElementById('uploadInput').click()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Carica Documento</button>
+                    <div class="flex items-center justify-between gap-4">
+                        <p style="color: var(--color-text-secondary);">Gestione documenti</p>
+                        <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Carica Documento</button>
                         <input type="file" id="uploadInput" class="hidden" onchange="uploadFile(this)">
                     </div>
-                    <div class="bg-white p-8 rounded-lg border border-gray-200 text-center text-gray-500">
+                    <div class="card text-center" style="color: var(--color-text-muted); padding: var(--space-12);">
                         Nessun documento caricato
                     </div>
                 </section>
 
                 <!-- Chat Section -->
                 <section id="chatSection" class="hidden space-y-6">
-                    <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                        <div id="chatMessages" class="h-96 overflow-y-auto p-6 space-y-4">
-                            <div class="flex items-start space-x-3">
-                                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 32rem;">
+                        <div id="chatMessages" class="flex-1 overflow-y-auto p-6 space-y-4" style="background-color: var(--color-bg-secondary);">
+                            <div class="chat-message ai">
+                                <div class="chat-avatar">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                                     </svg>
                                 </div>
-                                <div class="bg-gray-100 rounded-lg px-4 py-3 max-w-2xl">
-                                    <p class="text-gray-800">Ciao! Sono il tuo assistente AI per lo studio commercialista. Posso aiutarti a:</p>
-                                    <ul class="list-disc list-inside mt-2 text-gray-600">
+                                <div class="chat-bubble">
+                                    <p style="color: var(--color-text-primary);">Ciao! Sono il tuo assistente AI per lo studio commercialista. Posso aiutarti a:</p>
+                                    <ul class="mt-2 space-y-1" style="color: var(--color-text-secondary);">
                                         <li>Cercare clienti e i loro codici fiscali</li>
                                         <li>Analizzare documenti (fatture, ricevute, F24)</li>
                                         <li>Rispondere domande sui tuoi clienti</li>
@@ -185,11 +173,11 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="border-t border-gray-200 p-4">
-                            <div class="flex space-x-4">
-                                <input type="text" id="messageInput" placeholder="Scrivi un messaggio..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg">
-                                <button onclick="sendMessage()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Invia</button>
-                                <button onclick="loadClientsInChat()" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Carica Clienti</button>
+                        <div class="p-4 border-t" style="border-color: var(--color-border); background-color: var(--color-bg-card);">
+                            <div class="flex gap-4">
+                                <input type="text" id="messageInput" placeholder="Scrivi un messaggio..." class="input flex-1">
+                                <button onclick="sendMessage()" class="btn btn-primary">Invia</button>
+                                <button onclick="loadClientsInChat()" class="btn btn-secondary">Carica Clienti</button>
                             </div>
                         </div>
                     </div>
@@ -224,7 +212,7 @@
                     csrfToken = data.csrf_token;
                     
                     // Show main app
-                    document.getElementById('loginModal').style.display = 'none';
+                    document.getElementById('loginModal').classList.remove('active');
                     document.getElementById('mainApp').classList.remove('hidden');
                     document.getElementById('userInfo').textContent = `Benvenuto, ${currentUser.username}`;
                     
@@ -254,7 +242,7 @@
             
             currentUser = null;
             csrfToken = null;
-            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('loginModal').classList.add('active');
             document.getElementById('mainApp').classList.add('hidden');
         }
 
@@ -318,7 +306,9 @@
                 const row = document.createElement('tr');
                 const cell = document.createElement('td');
                 cell.colSpan = 5;
-                cell.className = 'px-6 py-4 text-gray-500 text-center';
+                cell.style.textAlign = 'center';
+                cell.style.color = 'var(--color-text-muted)';
+                cell.style.padding = 'var(--space-6)';
                 cell.textContent = 'Nessun cliente trovato';
                 row.appendChild(cell);
                 tbody.appendChild(row);
@@ -328,43 +318,45 @@
             clients.forEach(client => {
                 const displayName = client.replace(/_/g, ' ');
                 const row = document.createElement('tr');
-                row.className = 'border-b border-gray-200';
                 
                 // Client name
                 const nameCell = document.createElement('td');
-                nameCell.className = 'px-6 py-4';
                 nameCell.textContent = displayName;
                 row.appendChild(nameCell);
                 
                 // Placeholder cells
                 for (let i = 0; i < 2; i++) {
                     const cell = document.createElement('td');
-                    cell.className = 'px-6 py-4 text-gray-500';
+                    cell.style.color = 'var(--color-text-muted)';
                     cell.textContent = '---';
                     row.appendChild(cell);
                 }
                 
                 // Status
                 const statusCell = document.createElement('td');
-                statusCell.className = 'px-6 py-4';
                 const statusSpan = document.createElement('span');
-                statusSpan.className = 'px-2 py-1 bg-green-100 text-green-800 rounded text-sm';
+                statusSpan.className = 'badge badge-success';
                 statusSpan.textContent = 'Attivo';
                 statusCell.appendChild(statusSpan);
                 row.appendChild(statusCell);
                 
                 // Actions
                 const actionsCell = document.createElement('td');
-                actionsCell.className = 'px-6 py-4';
                 
                 const deleteBtn = document.createElement('button');
-                deleteBtn.className = 'text-red-600 hover:text-red-800 mr-2';
+                deleteBtn.className = 'btn btn-ghost';
+                deleteBtn.style.color = 'var(--color-error)';
+                deleteBtn.style.padding = 'var(--space-1) var(--space-2)';
+                deleteBtn.style.fontSize = 'var(--font-size-xs)';
                 deleteBtn.textContent = 'Elimina';
                 deleteBtn.onclick = () => deleteClient(client);
                 actionsCell.appendChild(deleteBtn);
                 
                 const renameBtn = document.createElement('button');
-                renameBtn.className = 'text-blue-600 hover:text-blue-800';
+                renameBtn.className = 'btn btn-ghost';
+                renameBtn.style.color = 'var(--color-accent)';
+                renameBtn.style.padding = 'var(--space-1) var(--space-2)';
+                renameBtn.style.fontSize = 'var(--font-size-xs)';
                 renameBtn.textContent = 'Rinomina';
                 renameBtn.onclick = () => renameClient(client);
                 actionsCell.appendChild(renameBtn);
@@ -398,28 +390,29 @@
         function addMessage(text, type) {
             const container = document.getElementById('chatMessages');
             const div = document.createElement('div');
-            div.className = 'flex items-start space-x-3' + (type === 'user' ? ' justify-end' : '');
+            div.className = `chat-message ${type}`;
 
             if (type === 'user') {
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'bg-blue-600 text-white rounded-lg px-4 py-3 max-w-2xl';
+                const bubble = document.createElement('div');
+                bubble.className = 'chat-bubble';
                 const p = document.createElement('p');
                 p.textContent = text; // Safe - escapes HTML
-                messageDiv.appendChild(p);
-                div.appendChild(messageDiv);
+                bubble.appendChild(p);
+                div.appendChild(bubble);
             } else {
-                const avatarDiv = document.createElement('div');
-                avatarDiv.className = 'w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0';
-                avatarDiv.innerHTML = '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>';
-                div.appendChild(avatarDiv);
+                const avatar = document.createElement('div');
+                avatar.className = 'chat-avatar';
+                avatar.innerHTML = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>';
+                div.appendChild(avatar);
                 
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'bg-gray-100 rounded-lg px-4 py-3 max-w-2xl';
+                const bubble = document.createElement('div');
+                bubble.className = 'chat-bubble';
                 const p = document.createElement('p');
-                p.className = 'text-gray-800 whitespace-pre-wrap';
+                p.style.color = 'var(--color-text-primary)';
+                p.style.whiteSpace = 'pre-wrap';
                 p.textContent = text; // Safe - escapes HTML
-                messageDiv.appendChild(p);
-                div.appendChild(messageDiv);
+                bubble.appendChild(p);
+                div.appendChild(bubble);
             }
 
             container.appendChild(div);
@@ -537,7 +530,7 @@
                     labels: ['Fatture', 'Ricevute', 'F24', 'Bilanci', 'Contratti'],
                     datasets: [{
                         data: [35, 25, 15, 15, 10],
-                        backgroundColor: ['#3b82f6', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6']
+                        backgroundColor: ['#2563eb', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6']
                     }]
                 },
                 options: {
@@ -556,8 +549,8 @@
                     datasets: [{
                         label: 'Documenti',
                         data: [12, 19, 15, 22, 18, 8, 5],
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
                         fill: true,
                         tension: 0.4
                     }]
@@ -568,8 +561,8 @@
                         legend: { display: false }
                     },
                     scales: {
-                        y: { grid: { color: '#e5e7eb' } },
-                        x: { grid: { color: '#e5e7eb' } }
+                        y: { grid: { color: '#e5e5e5' } },
+                        x: { grid: { color: '#e5e5e5' } }
                     }
                 }
             });
