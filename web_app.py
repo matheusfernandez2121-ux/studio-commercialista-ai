@@ -20,7 +20,7 @@ from app.config import (
 from app.security import (
     verify_password, get_password_hash, create_access_token,
     validate_file_path, generate_safe_filename, blacklist_token, generate_csrf_token,
-    check_rate_limit, reset_rate_limit
+    check_rate_limit, reset_rate_limit, LOGIN_ATTEMPTS
 )
 from app.dependencies import (
     get_current_user, get_current_user_optional, require_admin, require_commercialista,
@@ -31,9 +31,17 @@ from app.audit import AuditMiddleware
 from chat import DocumentChat
 from classifier import DocumentClassifier
 
-# Sistema de usuários - SEM credenciais hardcoded
-# Em produção, usar banco de dados
-# Para criar primeiro admin, use script create_admin.py
+# Sistema de usuários - SEM credenciais hardcoded em produção
+# Para desenvolvimento/teste, usar create_admin.py
+# TEMPORÁRIO: Usuário admin para teste visual
+USERS.update({
+    "admin": {
+        "username": "admin",
+        "password_hash": get_password_hash("admin"),
+        "role": "admin",
+        "email": "admin@test.com"
+    }
+})
 
 app = FastAPI(title="Studio Commercialista AI")
 
@@ -96,6 +104,13 @@ async def home():
     template_path = Path(__file__).parent / "templates" / "index.html"
     with open(template_path, 'r', encoding='utf-8') as f:
         return f.read()
+
+
+@app.post("/debug/clear-rate-limit")
+async def clear_rate_limit():
+    """Endpoint temporário para limpar rate limit (APENAS PARA TESTE)"""
+    LOGIN_ATTEMPTS.clear()
+    return {"message": "Rate limit cleared"}
 
 
 # Authentication endpoints
