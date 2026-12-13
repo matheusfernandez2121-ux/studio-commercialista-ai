@@ -199,9 +199,9 @@
     </div>
 
     <script>
-        // Authentication state
-        let authToken = null;
+        // Authentication state (cookie HttpOnly, não acessível via JS)
         let currentUser = null;
+        let csrfToken = null;
 
         // Login form handler
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -214,13 +214,14 @@
                 const response = await fetch('/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ username, password })
                 });
 
                 if (response.ok) {
                     const data = await response.json();
-                    authToken = data.access_token;
                     currentUser = data.user;
+                    csrfToken = data.csrf_token;
                     
                     // Show main app
                     document.getElementById('loginModal').style.display = 'none';
@@ -245,14 +246,14 @@
             try {
                 await fetch('/auth/logout', {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${authToken}` }
+                    credentials: 'include'
                 });
             } catch (error) {
                 console.error('Errore logout:', error);
             }
             
-            authToken = null;
             currentUser = null;
+            csrfToken = null;
             document.getElementById('loginModal').style.display = 'flex';
             document.getElementById('mainApp').classList.add('hidden');
         }
@@ -283,15 +284,19 @@
             if (section === 'dashboard') initCharts();
         }
 
-        // API calls with auth
+        // API calls with cookie auth and CSRF
         async function apiCall(url, options = {}) {
             const headers = {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${authToken}`,
+                'X-CSRF-Token': csrfToken,
                 ...options.headers
             };
 
-            return fetch(url, { ...options, headers });
+            return fetch(url, { 
+                ...options, 
+                headers,
+                credentials: 'include'
+            });
         }
 
         // Load clients
@@ -501,8 +506,9 @@
             try {
                 const response = await fetch('/upload', {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${authToken}` },
-                    body: formData
+                    headers: { 'X-CSRF-Token': csrfToken },
+                    body: formData,
+                    credentials: 'include'
                 });
                 const data = await response.json();
                 

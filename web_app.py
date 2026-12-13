@@ -1,7 +1,6 @@
 """Studio Commercialista AI - FastAPI Application"""
-from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Depends
+from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 import uvicorn
@@ -12,13 +11,39 @@ import sys
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
-from app.config import ALLOWED_ORIGINS, CLIENTI_DIR, UPLOAD_DIR, UPLOAD_MAX_SIZE_MB, ALLOWED_FILE_TYPES
-from app.security import verify_password, get_password_hash, create_access_token, decode_access_token, validate_file_path, generate_safe_filename
-from app.dependencies import get_current_user, get_current_user_optional, require_admin, require_commercialista
+from app.config import (
+    ALLOWED_ORIGINS, CLIENTI_DIR, UPLOAD_DIR, UPLOAD_MAX_SIZE_MB, ALLOWED_FILE_TYPES,
+    COOKIE_NAME, COOKIE_SECURE, COOKIE_SAMESITE, COOKIE_MAX_AGE,
+    CSRF_COOKIE_NAME, CSRF_HEADER_NAME
+)
+from app.security import (
+    verify_password, get_password_hash, create_access_token,
+    validate_file_path, generate_safe_filename, blacklist_token, generate_csrf_token
+)
+from app.dependencies import (
+    get_current_user, get_current_user_optional, require_admin, require_commercialista,
+    verify_csrf, USERS
+)
 from app.session_manager import SessionManager
 from app.audit import AuditMiddleware
 from chat import DocumentChat
 from classifier import DocumentClassifier
+
+# Popula USERS no dependencies.py
+USERS.update({
+    "admin": {
+        "username": "admin",
+        "password_hash": get_password_hash("admin123"),
+        "role": "admin",
+        "email": "admin@example.com"
+    },
+    "commercialista": {
+        "username": "commercialista",
+        "password_hash": get_password_hash("test123"),
+        "role": "commercialista",
+        "email": "commercialista@example.com"
+    }
+})
 
 app = FastAPI(title="Studio Commercialista AI")
 
@@ -28,7 +53,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Content-Type", CSRF_HEADER_NAME],
 )
 
 # Audit log middleware
@@ -37,26 +62,9 @@ app.add_middleware(AuditMiddleware)
 # Session manager
 session_manager = SessionManager()
 
-# Document chat (global por enquanto, será migrado para sessões)
+# Document chat
 chat = DocumentChat(clienti_dir=str(CLIENTI_DIR), upload_dir=str(UPLOAD_DIR))
 classifier = DocumentClassifier()
-
-# Simple user database (para MVP, em produção usar banco de dados)
-# TODO: Migrar para SQLite/PostgreSQL
-USERS = {
-    "admin": {
-        "username": "admin",
-        "password_hash": get_password_hash("admin123"),  # Em produção, usar senha segura
-        "role": "admin",
-        "email": "admin@example.com"
-    },
-    "commercialista": {
-        "username": "commercialista",
-        "password_hash": get_password_hash("test123"),  # Em produção, usar senha segura
-        "role": "commercialista",
-        "email": "commercialista@example.com"
-    }
-}
 
 
 def normalize_client_name(name: str) -> str:
@@ -99,8 +107,8 @@ async def home():
 
 # Authentication endpoints
 @app.post("/auth/login")
-async def login(request: dict):
-    """Login de usuário"""
+async def login(request: dict, response: Response):
+    """Login de usuário - retorna cookie HttpOnly"""
     username = request.get("username")
     password = request.get("password")
     
@@ -111,32 +119,65 @@ async def login(request: dict):
     if not user or not verify_password(password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
     
-    # Criar token
+    # Criar token JWT
     access_token = create_access_token(data={"sub": username})
     
+    # Gerar CSRF token
+    csrf_token = generate_csrf_token()
+    
+    # Configurar cookies HttpOnly
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=access_token,
+        max_age=COOKIE_MAX_AGE,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE
+    )
+    
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        max_age=COOKIE_MAX_AGE,
+        httponly=False,  # CSRF cookie deve ser legível por JS
+        secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE
+    )
+    
     return {
-        "access_token": access_token,
-        "token_type": "bearer",
+        "message": "Login realizado com sucesso",
         "user": {
             "username": user["username"],
             "role": user["role"],
             "email": user["email"]
-        }
+        },
+        "csrf_token": csrf_token  # Frontend precisa para headers
     }
 
 
 @app.post("/auth/logout")
-async def logout(current_user: str = Depends(get_current_user)):
-    """Logout de usuário"""
-    # Para MVP, apenas retorna sucesso
-    # Em produção, invalidar token no servidor
+async def logout(request: Request, response: Response):
+    """Logout de usuário - invalida token no servidor"""
+    # Obter token do cookie
+    token = request.cookies.get(COOKIE_NAME)
+    
+    if token:
+        # Adicionar à blacklist
+        blacklist_token(token)
+    
+    # Remover cookies
+    response.delete_cookie(key=COOKIE_NAME)
+    response.delete_cookie(key=CSRF_COOKIE_NAME)
+    
     return {"message": "Logout realizado com sucesso"}
 
 
 @app.get("/auth/me")
-async def get_current_user_info(current_user: str = Depends(get_current_user)):
+async def get_current_user_info(request: Request):
     """Obtém informações do usuário atual"""
+    current_user = await get_current_user(request)
     user = USERS.get(current_user)
+    
     if not user:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
@@ -147,10 +188,12 @@ async def get_current_user_info(current_user: str = Depends(get_current_user)):
     }
 
 
-# Client management endpoints (protegidos)
+# Client management endpoints (protegidos com CSRF)
 @app.get("/clients-list")
-async def clients_list(current_user: str = Depends(get_current_user)):
+async def clients_list(request: Request):
     """Lista todos os clientes"""
+    await get_current_user(request)
+    
     if not CLIENTI_DIR.exists():
         return {"clients": []}
 
@@ -159,8 +202,10 @@ async def clients_list(current_user: str = Depends(get_current_user)):
 
 
 @app.post("/create-client")
-async def create_client(request: dict, current_user: str = Depends(require_commercialista)):
+async def create_client(request: dict, req: Request):
     """Cria novo cliente"""
+    await verify_csrf(req, require_commercialista)
+    
     client_name = request.get("client_name", "")
     if not client_name:
         raise HTTPException(status_code=400, detail="Nome do cliente é obrigatório")
@@ -184,7 +229,7 @@ async def create_client(request: dict, current_user: str = Depends(require_comme
         f.write(f"Data di nascita: \n")
         f.write(f"Località: \n")
         f.write(f"Codice Fiscale: \n")
-        f.write(f"Telefono: \n")
+        f.write(f"Telefone: \n")
         f.write(f"Email: \n")
         f.write(f"P.IVA: \n\n")
         f.write(f"NOTE:\n")
@@ -195,8 +240,10 @@ async def create_client(request: dict, current_user: str = Depends(require_comme
 
 
 @app.post("/delete-client")
-async def delete_client(request: dict, current_user: str = Depends(require_admin)):
+async def delete_client(request: dict, req: Request):
     """Deleta cliente"""
+    await verify_csrf(req, require_admin)
+    
     client_name = request.get("client_name", "")
     if not client_name:
         raise HTTPException(status_code=400, detail="Nome do cliente é obrigatório")
@@ -215,8 +262,10 @@ async def delete_client(request: dict, current_user: str = Depends(require_admin
 
 
 @app.post("/rename-client")
-async def rename_client(request: dict, current_user: str = Depends(require_commercialista)):
+async def rename_client(request: dict, req: Request):
     """Renomeia cliente"""
+    await verify_csrf(req, require_commercialista)
+    
     old_name = request.get("old_name", "")
     new_name = request.get("new_name", "")
     
@@ -243,13 +292,15 @@ async def rename_client(request: dict, current_user: str = Depends(require_comme
         raise HTTPException(status_code=500, detail=f"❌ Erro: {str(e)}")
 
 
-# Upload endpoints (protegidos)
+# Upload endpoints (protegidos com CSRF)
 @app.post("/upload")
 async def upload_file(
     file: UploadFile = File(...),
-    current_user: str = Depends(get_current_user)
+    req: Request = None
 ):
     """Upload de arquivo para pasta uploads"""
+    await verify_csrf(req)
+    
     # Verificar tamanho
     content = await file.read()
     file_size_mb = len(content) / (1024 * 1024)
@@ -292,9 +343,11 @@ async def upload_file(
 async def upload_client_doc(
     file: UploadFile = File(...),
     client_name: str = Form(...),
-    current_user: str = Depends(get_current_user)
+    req: Request = None
 ):
     """Upload de documento para cliente específico"""
+    await verify_csrf(req)
+    
     # Verificar tamanho
     content = await file.read()
     file_size_mb = len(content) / (1024 * 1024)
@@ -338,8 +391,10 @@ async def upload_client_doc(
 
 
 @app.post("/delete-doc")
-async def delete_doc(request: dict, current_user: str = Depends(require_admin)):
+async def delete_doc(request: dict, req: Request):
     """Deleta documento de cliente"""
+    await verify_csrf(req, require_admin)
+    
     client_name = request.get("client_name", "")
     doc_name = request.get("doc_name", "")
     
@@ -365,13 +420,12 @@ async def delete_doc(request: dict, current_user: str = Depends(require_admin)):
         raise HTTPException(status_code=500, detail=f"❌ Erro: {str(e)}")
 
 
-# Chat endpoints (protegidos)
+# Chat endpoints (protegidos com CSRF)
 @app.post("/chat")
-async def chat_endpoint(
-    request: dict,
-    current_user: str = Depends(get_current_user)
-):
+async def chat_endpoint(request: dict, req: Request):
     """Chat com IA"""
+    await verify_csrf(req)
+    
     message = request.get("message", "")
     if not message:
         raise HTTPException(status_code=400, detail="Mensagem é obrigatória")
@@ -383,18 +437,19 @@ async def chat_endpoint(
 
 
 @app.post("/load-clients")
-async def load_clients(current_user: str = Depends(get_current_user)):
+async def load_clients(req: Request):
     """Carrega todos os clientes no contexto"""
+    await verify_csrf(req)
+    
     chat.load_directory(str(CLIENTI_DIR))
     return {"message": "✅ Tutti i clienti caricati! Ora puoi farmi domande su di loro."}
 
 
 @app.post("/search-client")
-async def search_client(
-    request: dict,
-    current_user: str = Depends(get_current_user)
-):
+async def search_client(request: dict, req: Request):
     """Busca cliente por nome"""
+    await verify_csrf(req)
+    
     name = request.get("name", "")
     if not name:
         raise HTTPException(status_code=400, detail="Nome é obrigatório")
@@ -404,11 +459,9 @@ async def search_client(
 
 
 @app.post("/test-network-path")
-async def test_network_path(
-    request: dict,
-    current_user: str = Depends(require_admin)
-):
+async def test_network_path(request: dict, req: Request):
     """DEPRECATED: Removido por segurança"""
+    await verify_csrf(req, require_admin)
     raise HTTPException(
         status_code=410,
         detail="Esta funcionalidade foi removida por segurança. Use CLIENTI_DIR no servidor."
@@ -416,11 +469,9 @@ async def test_network_path(
 
 
 @app.post("/set-network-path")
-async def set_network_path(
-    request: dict,
-    current_user: str = Depends(require_admin)
-):
+async def set_network_path(request: dict, req: Request):
     """DEPRECATED: Removido por segurança"""
+    await verify_csrf(req, require_admin)
     raise HTTPException(
         status_code=410,
         detail="Esta funcionalidade foi removida por segurança. Use CLIENTI_DIR no servidor."

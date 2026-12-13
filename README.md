@@ -5,10 +5,12 @@ Sistema de IA local para estúdio commercialista italiano com interface web e in
 ## 🔒 Segurança (Fase 0.1)
 
 ### Autenticação
-- **JWT-based authentication** com cookies HttpOnly
+- **JWT em cookie HttpOnly** (não acessível via JavaScript)
+- **CSRF protection** com token duplo (cookie + header)
 - **Hash de senha** com Argon2id
 - **Variável de ambiente obrigatória**: `JWT_SECRET_KEY`
 - **Roles**: `admin`, `commercialista`
+- **Logout efetivo** com blacklist de token
 
 ### Configuração de Ambiente
 
@@ -34,6 +36,10 @@ ALLOWED_FILE_TYPES=.pdf,.xlsx,.xls,.txt,.md,.csv
 
 # Audit
 AUDIT_LOG_LEVEL=INFO
+
+# Cookie (produção)
+COOKIE_SECURE=true  # HTTPS only
+COOKIE_SAMESITE=strict  # strict, lax, none
 ```
 
 ### Usuários de Teste (MVP)

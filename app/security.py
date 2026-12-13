@@ -1,9 +1,10 @@
 """Funções de segurança e utilitários"""
 import os
 import uuid
+import secrets
 from pathlib import Path
 from typing import Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -15,6 +16,9 @@ pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 # JWT
 ACCESS_TOKEN_EXPIRE_MINUTES = JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+
+# Token blacklist (em memória para MVP, usar Redis em produção)
+TOKEN_BLACKLIST = set()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -46,6 +50,26 @@ def decode_access_token(token: str) -> Optional[dict]:
         return payload
     except JWTError:
         return None
+
+
+def is_token_blacklisted(token: str) -> bool:
+    """Verifica se token está na blacklist"""
+    return token in TOKEN_BLACKLIST
+
+
+def blacklist_token(token: str):
+    """Adiciona token à blacklist"""
+    TOKEN_BLACKLIST.add(token)
+
+
+def generate_csrf_token() -> str:
+    """Gera token CSRF seguro"""
+    return secrets.token_urlsafe(32)
+
+
+def verify_csrf_token(token: str, stored_token: str) -> bool:
+    """Verifica token CSRF"""
+    return secrets.compare_digest(token, stored_token)
 
 
 def sanitize_filename(filename: str) -> str:

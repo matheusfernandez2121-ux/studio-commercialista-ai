@@ -33,3 +33,13 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 
 # Audit Log
 AUDIT_LOG_LEVEL = os.getenv("AUDIT_LOG_LEVEL", "INFO")
+
+# Cookie Configuration
+COOKIE_NAME = "access_token"
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"  # true em produção (HTTPS)
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")  # lax, strict, none
+COOKIE_MAX_AGE = JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60  # em segundos
+
+# CSRF Configuration
+CSRF_COOKIE_NAME = "csrf_token"
+CSRF_HEADER_NAME = "X-CSRF-Token"

@@ -2,13 +2,21 @@
 import pytest
 from fastapi.testclient import TestClient
 from web_app import app
-from app.security import create_access_token, get_password_hash, verify_password
+from app.security import create_access_token, get_password_hash, verify_password, blacklist_token, TOKEN_BLACKLIST
+from app.config import COOKIE_NAME, CSRF_COOKIE_NAME, CSRF_HEADER_NAME
 
 client = TestClient(app)
 
 
 class TestAuthentication:
     """Testes de autenticação"""
+    
+    @pytest.fixture(autouse=True)
+    def clear_cookies(self):
+        """Limpa cookies antes de cada teste"""
+        client.cookies.clear()
+        yield
+        client.cookies.clear()
     
     def test_login_success(self):
         """Testa login com credenciais válidas"""
@@ -18,9 +26,13 @@ class TestAuthentication:
         })
         assert response.status_code == 200
         data = response.json()
-        assert "access_token" in data
-        assert "token_type" in data
+        assert "user" in data
+        assert "csrf_token" in data
         assert data["user"]["username"] == "admin"
+        
+        # Verificar cookies foram setados
+        assert COOKIE_NAME in response.cookies
+        assert CSRF_COOKIE_NAME in response.cookies
     
     def test_login_invalid_credentials(self):
         """Testa login com credenciais inválidas"""
@@ -40,29 +52,28 @@ class TestAuthentication:
         response = client.get("/auth/me")
         assert response.status_code == 401
     
-    def test_get_current_user_with_valid_token(self):
-        """Testa acesso com token válido"""
+    def test_get_current_user_with_valid_cookie(self):
+        """Testa acesso com cookie válido"""
         # Login primeiro
         login_response = client.post("/auth/login", json={
             "username": "admin",
             "password": "admin123"
         })
-        token = login_response.json()["access_token"]
+        assert login_response.status_code == 200
         
-        # Usar token
-        response = client.get("/auth/me", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        # Usar cookie automaticamente (TestClient mantém cookies)
+        response = client.get("/auth/me")
         assert response.status_code == 200
         data = response.json()
         assert data["username"] == "admin"
     
-    def test_get_current_user_with_invalid_token(self):
-        """Testa acesso com token inválido"""
-        response = client.get("/auth/me", headers={
-            "Authorization": "Bearer invalid_token"
-        })
+    def test_get_current_user_with_invalid_cookie(self):
+        """Testa acesso com cookie inválido"""
+        # Definir cookie inválido manualmente
+        client.cookies.set(COOKIE_NAME, "invalid_token")
+        response = client.get("/auth/me")
         assert response.status_code == 401
+        client.cookies.clear()
     
     def test_logout(self):
         """Testa logout"""
@@ -71,13 +82,49 @@ class TestAuthentication:
             "username": "admin",
             "password": "admin123"
         })
-        token = login_response.json()["access_token"]
+        assert login_response.status_code == 200
         
         # Logout
-        response = client.post("/auth/logout", headers={
-            "Authorization": f"Bearer {token}"
-        })
+        response = client.post("/auth/logout")
         assert response.status_code == 200
+        
+        # Verificar que token foi invalidado (blacklist)
+        token = login_response.cookies.get(COOKIE_NAME)
+        assert token in TOKEN_BLACKLIST
+        
+        # Tentar acessar endpoint protegido deve falhar
+        response = client.get("/auth/me")
+        assert response.status_code == 401
+    
+    def test_csrf_protection(self):
+        """Testa proteção CSRF"""
+        # Login primeiro
+        login_response = client.post("/auth/login", json={
+            "username": "admin",
+            "password": "admin123"
+        })
+        csrf_token = login_response.json()["csrf_token"]
+        
+        # POST sem CSRF token deve falhar (pode ser 401 ou 403)
+        response = client.post("/create-client", json={"client_name": "Test"})
+        assert response.status_code in [401, 403]
+        
+        # Fazer login novamente para ter sessão válida
+        client.cookies.clear()
+        login_response = client.post("/auth/login", json={
+            "username": "admin",
+            "password": "admin123"
+        })
+        csrf_token = login_response.json()["csrf_token"]
+        
+        # POST com CSRF token deve funcionar
+        response = client.post(
+            "/create-client",
+            json={"client_name": "Test"},
+            headers={CSRF_HEADER_NAME: csrf_token}
+        )
+        # Pode falhar por outros motivos (cliente já existe, etc) mas não por CSRF
+        assert response.status_code not in [401, 403]
 
 
 class TestPasswordHashing:
