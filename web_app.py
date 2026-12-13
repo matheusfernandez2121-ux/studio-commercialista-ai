@@ -18,7 +18,8 @@ from app.config import (
 )
 from app.security import (
     verify_password, get_password_hash, create_access_token,
-    validate_file_path, generate_safe_filename, blacklist_token, generate_csrf_token
+    validate_file_path, generate_safe_filename, blacklist_token, generate_csrf_token,
+    check_rate_limit, reset_rate_limit
 )
 from app.dependencies import (
     get_current_user, get_current_user_optional, require_admin, require_commercialista,
@@ -107,7 +108,7 @@ async def home():
 
 # Authentication endpoints
 @app.post("/auth/login")
-async def login(request: dict, response: Response):
+async def login(request: dict, response: Response, req: Request):
     """Login de usuário - retorna cookie HttpOnly"""
     username = request.get("username")
     password = request.get("password")
@@ -115,9 +116,20 @@ async def login(request: dict, response: Response):
     if not username or not password:
         raise HTTPException(status_code=400, detail="Username e password são obrigatórios")
     
+    # Rate limiting por IP
+    client_ip = req.client.host if req.client else "unknown"
+    if not check_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Muitas tentativas de login. Tente novamente em 5 minutos."
+        )
+    
     user = USERS.get(username)
     if not user or not verify_password(password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    # Login bem-sucedido, resetar rate limit
+    reset_rate_limit(client_ip)
     
     # Criar token JWT
     access_token = create_access_token(data={"sub": username})

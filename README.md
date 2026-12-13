@@ -42,25 +42,41 @@ COOKIE_SECURE=true  # HTTPS only
 COOKIE_SAMESITE=strict  # strict, lax, none
 ```
 
-### Usuários de Teste (MVP)
+### Usuários de Teste (MVP - NÃO USAR EM PRODUÇÃO)
 
 ```python
-# Em web_app.py - USUARIOS dict
+# Em web_app.py - USERS dict
 USERS = {
     "admin": {
         "username": "admin",
-        "password_hash": get_password_hash("admin123"),
-        "role": "admin"
+        "password_hash": get_password_hash("admin123"),  # ⚠️ SENHA FRACA
+        "role": "admin",
+        "email": "admin@example.com"
     },
     "commercialista": {
         "username": "commercialista",
-        "password_hash": get_password_hash("test123"),
-        "role": "commercialista"
+        "password_hash": get_password_hash("test123"),  # ⚠️ SENHA FRACA
+        "role": "commercialista",
+        "email": "commercialista@example.com"
     }
 }
 ```
 
-**⚠️ IMPORTANTE**: Em produção, use senhas seguras e migre para banco de dados.
+**⚠️ IMPORTANTE - LIMITAÇÕES CONHECIDAS:**
+
+1. **Usuários hardcoded**: Em produção, usar banco de dados (SQLite/PostgreSQL)
+2. **Senhas fracas**: `admin123` e `test123` são apenas para desenvolvimento
+3. **Blacklist em memória**: Tokens revogados são perdidos em restart
+4. **Rate limiting em memória**: Limites são perdidos em restart
+5. **Sem HTTPS**: Usar proxy reverso (nginx) em produção
+6. **Sem persistência**: Sessões e tokens não sobrevivem a restart
+
+**🚫 PRODUÇÃO BLOQUEADA** até:
+- Implementar banco de dados para usuários
+- Implementar blacklist persistente (Redis/banco)
+- Implementar rate limiting persistente
+- Configurar HTTPS
+- Usar senhas seguras
 
 ## 🚀 Instalação
 
@@ -189,13 +205,37 @@ test_docs/ricevuta_testo.txt
 - ⚠️ Force-push após limpeza
 - ⚠️ Tornar repositório privado durante saneamento
 
-## ⚠️ Limitações Conhecidas
+## ⚠️ Limitações Conhecidas (PRODUÇÃO BLOQUEADA)
 
-1. **Usuários hardcoded**: Em produção, usar banco de dados
-2. **Sem HTTPS**: Usar proxy reverso (nginx) em produção
-3. **Sem rate limiting**: Implementar em produção
-4. **Sem backup**: Implementar backup automático
-5. **OCR**: Não implementado para PDFs escaneados
+### 🔴 Bloqueadores para Produção
+
+1. **Blacklist em memória**: Tokens revogados voltam a ser aceitos após restart
+   - **Solução**: Usar Redis ou banco de dados
+   - **Impacto**: Logout não é persistente
+
+2. **Rate limiting em memória**: Limites são perdidos em restart
+   - **Solução**: Usar Redis ou banco de dados
+   - **Impacto**: Proteção contra brute force não é persistente
+
+3. **Usuários hardcoded**: Senhas fracas em código
+   - **Solução**: Banco de dados com hash Argon2id
+   - **Impacto**: Não é seguro para produção
+
+4. **Sem HTTPS**: Cookies não são seguros sem TLS
+   - **Solução**: Proxy reverso (nginx) com certificado SSL
+   - **Impacto**: Vulnerável a MITM
+
+5. **Sem persistência de sessões**: Sessions perdidas em restart
+   - **Solução**: Banco de dados ou Redis
+   - **Impacto**: Usuários deslogados automaticamente
+
+### 🟡 Melhorias Necessárias
+
+6. **Sem refresh token**: Usuário deve fazer login novamente após 30 min
+7. **Sem backup**: Implementar backup automático
+8. **OCR**: Não implementado para PDFs escaneados
+9. **Testes de carga**: Não testado para múltiplos usuários
+10. **Monitoramento**: Sem métricas de performance
 
 ## 🛠️ Desenvolvimento
 

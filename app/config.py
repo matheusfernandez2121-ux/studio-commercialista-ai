@@ -40,6 +40,22 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"  # true em
 COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")  # lax, strict, none
 COOKIE_MAX_AGE = JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60  # em segundos
 
+# Production check
+IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
+
+# Validate production security settings
+if IS_PRODUCTION:
+    if not COOKIE_SECURE:
+        raise RuntimeError(
+            "COOKIE_SECURE deve ser true em produção (HTTPS obrigatório). "
+            "Defina COOKIE_SECURE=true no arquivo .env"
+        )
+    if COOKIE_SAMESITE == "none":
+        raise RuntimeError(
+            "COOKIE_SAMESITE=none requer COOKIE_SECURE=true e SameSite=None "
+            "deve ser usado com cuidado. Considere 'strict' ou 'lax'."
+        )
+
 # CSRF Configuration
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"

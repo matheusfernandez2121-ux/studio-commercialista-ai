@@ -20,6 +20,11 @@ ACCESS_TOKEN_EXPIRE_MINUTES = JWT_ACCESS_TOKEN_EXPIRE_MINUTES
 # Token blacklist (em memória para MVP, usar Redis em produção)
 TOKEN_BLACKLIST = set()
 
+# Rate limiting (em memória para MVP, usar Redis em produção)
+LOGIN_ATTEMPTS = {}  # ip -> [timestamp, ...]
+LOGIN_MAX_ATTEMPTS = 5  # máximo de tentativas
+LOGIN_WINDOW_SECONDS = 300  # 5 minutos
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verifica senha contra hash"""
@@ -70,6 +75,37 @@ def generate_csrf_token() -> str:
 def verify_csrf_token(token: str, stored_token: str) -> bool:
     """Verifica token CSRF"""
     return secrets.compare_digest(token, stored_token)
+
+
+def check_rate_limit(ip: str) -> bool:
+    """
+    Verifica se IP excedeu limite de tentativas de login.
+    Retorna True se permitido, False se bloqueado.
+    """
+    now = datetime.now(timezone.utc)
+    
+    # Limpar tentativas antigas
+    if ip in LOGIN_ATTEMPTS:
+        LOGIN_ATTEMPTS[ip] = [
+            ts for ts in LOGIN_ATTEMPTS[ip]
+            if (now - ts).total_seconds() < LOGIN_WINDOW_SECONDS
+        ]
+    else:
+        LOGIN_ATTEMPTS[ip] = []
+    
+    # Verificar limite
+    if len(LOGIN_ATTEMPTS[ip]) >= LOGIN_MAX_ATTEMPTS:
+        return False
+    
+    # Adicionar tentativa
+    LOGIN_ATTEMPTS[ip].append(now)
+    return True
+
+
+def reset_rate_limit(ip: str):
+    """Reseta tentativas de login para um IP"""
+    if ip in LOGIN_ATTEMPTS:
+        del LOGIN_ATTEMPTS[ip]
 
 
 def sanitize_filename(filename: str) -> str:

@@ -125,6 +125,37 @@ class TestDocumentEndpoints:
         # Pode ser 200 ou 400 (tipo não permitido), mas não 401 ou 403
         assert response.status_code not in [401, 403]
     
+    def test_upload_client_doc_requires_auth(self):
+        """Testa que /upload-client-doc requer autenticação"""
+        client.cookies.clear()
+        response = client.post(
+            "/upload-client-doc",
+            files={"file": ("test.txt", b"test", "text/plain")},
+            data={"client_name": "Test"}
+        )
+        # Pode ser 401 (sem auth) ou 403 (sem CSRF), ambos indicam proteção
+        assert response.status_code in [401, 403]
+    
+    def test_upload_client_doc_requires_csrf(self):
+        """Testa que /upload-client-doc requer CSRF token"""
+        response = client.post(
+            "/upload-client-doc",
+            files={"file": ("test.txt", b"test", "text/plain")},
+            data={"client_name": "Test"}
+        )
+        assert response.status_code in [401, 403]
+    
+    def test_upload_client_doc_with_auth_and_csrf(self):
+        """Testa /upload-client-doc com autenticação e CSRF"""
+        response = client.post(
+            "/upload-client-doc",
+            files={"file": ("test.txt", b"test content", "text/plain")},
+            data={"client_name": "TESTE_Client001"},
+            headers={CSRF_HEADER_NAME: self.csrf_token}
+        )
+        # Pode ser 200 ou 404 (cliente não existe), mas não 401 ou 403
+        assert response.status_code not in [401, 403]
+    
     def test_delete_doc_requires_admin(self):
         """Testa que /delete-doc requer admin"""
         # Login como commercialista
