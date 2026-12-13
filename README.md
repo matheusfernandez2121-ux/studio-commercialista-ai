@@ -42,41 +42,38 @@ COOKIE_SECURE=true  # HTTPS only
 COOKIE_SAMESITE=strict  # strict, lax, none
 ```
 
-### Usuários de Teste (MVP - NÃO USAR EM PRODUÇÃO)
+### Criação do Primeiro Administrador
 
-```python
-# Em web_app.py - USERS dict
-USERS = {
-    "admin": {
-        "username": "admin",
-        "password_hash": get_password_hash("admin123"),  # ⚠️ SENHA FRACA
-        "role": "admin",
-        "email": "admin@example.com"
-    },
-    "commercialista": {
-        "username": "commercialista",
-        "password_hash": get_password_hash("test123"),  # ⚠️ SENHA FRACA
-        "role": "commercialista",
-        "email": "commercialista@example.com"
-    }
-}
+**NÃO há credenciais hardcoded no código.**
+
+Para criar o primeiro administrador:
+
+```bash
+# 1. Configure JWT_SECRET_KEY no .env
+# 2. Execute o script de criação
+python create_admin.py
+
+# 3. O script gerará uma senha segura e exibi-la UMA VEZ
+# 4. Guarde a senha em local seguro
+# 5. Inicie a aplicação: python web_app.py
+# 6. Faça login com: admin / [senha gerada]
 ```
 
 **⚠️ IMPORTANTE - LIMITAÇÕES CONHECIDAS:**
 
-1. **Usuários hardcoded**: Em produção, usar banco de dados (SQLite/PostgreSQL)
-2. **Senhas fracas**: `admin123` e `test123` são apenas para desenvolvimento
-3. **Blacklist em memória**: Tokens revogados são perdidos em restart
-4. **Rate limiting em memória**: Limites são perdidos em restart
-5. **Sem HTTPS**: Usar proxy reverso (nginx) em produção
-6. **Sem persistência**: Sessões e tokens não sobrevivem a restart
+1. **Usuários em memória**: Em produção, usar banco de dados (SQLite/PostgreSQL)
+2. **Blacklist em memória**: Tokens revogados são perdidos em restart
+3. **Rate limiting em memória**: Limites são perdidos em restart
+4. **Sem HTTPS**: Usar proxy reverso (nginx) em produção
+5. **Sem persistência**: Sessões e tokens não sobrevivem a restart
 
 **🚫 PRODUÇÃO BLOQUEADA** até:
 - Implementar banco de dados para usuários
 - Implementar blacklist persistente (Redis/banco)
 - Implementar rate limiting persistente
-- Configurar HTTPS
-- Usar senhas seguras
+- Configurar HTTPS com certificado SSL
+- Implementar testes para revogação entre workers
+- Implementar rate limiting entre workers
 
 ## 🚀 Instalação
 

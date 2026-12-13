@@ -24,7 +24,7 @@ class TestAuthentication:
         """Testa login com credenciais válidas"""
         response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         assert response.status_code == 200
         data = response.json()
@@ -59,7 +59,7 @@ class TestAuthentication:
         # Login primeiro
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         assert login_response.status_code == 200
         
@@ -82,7 +82,7 @@ class TestAuthentication:
         # Login first
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         assert login_response.status_code == 200
         
@@ -103,7 +103,7 @@ class TestAuthentication:
         # Login primeiro
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         assert login_response.status_code == 200
         csrf_token = login_response.json()["csrf_token"]

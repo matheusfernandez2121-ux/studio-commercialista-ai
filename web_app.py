@@ -30,21 +30,9 @@ from app.audit import AuditMiddleware
 from chat import DocumentChat
 from classifier import DocumentClassifier
 
-# Popula USERS no dependencies.py
-USERS.update({
-    "admin": {
-        "username": "admin",
-        "password_hash": get_password_hash("admin123"),
-        "role": "admin",
-        "email": "admin@example.com"
-    },
-    "commercialista": {
-        "username": "commercialista",
-        "password_hash": get_password_hash("test123"),
-        "role": "commercialista",
-        "email": "commercialista@example.com"
-    }
-})
+# Sistema de usuários - SEM credenciais hardcoded
+# Em produção, usar banco de dados
+# Para criar primeiro admin, use script create_admin.py
 
 app = FastAPI(title="Studio Commercialista AI")
 

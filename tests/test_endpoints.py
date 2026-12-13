@@ -27,7 +27,7 @@ class TestClientEndpoints:
         """Helper para login como admin"""
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -35,7 +35,7 @@ class TestClientEndpoints:
         """Helper para login como commercialista"""
         login_response = client.post("/auth/login", json={
             "username": "commercialista",
-            "password": "test123"
+            "password": "commercialista_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -107,7 +107,7 @@ class TestDocumentEndpoints:
         """Helper para login como admin"""
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -115,7 +115,7 @@ class TestDocumentEndpoints:
         """Helper para login como commercialista"""
         login_response = client.post("/auth/login", json={
             "username": "commercialista",
-            "password": "test123"
+            "password": "commercialista_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -195,7 +195,7 @@ class TestChatEndpoints:
         """Helper para login como admin"""
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -242,7 +242,7 @@ class TestRoleBasedAccess:
         """Helper para login como admin"""
         login_response = client.post("/auth/login", json={
             "username": "admin",
-            "password": "admin123"
+            "password": "admin_test_pass"
         })
         return login_response.json()["csrf_token"]
     
@@ -250,7 +250,7 @@ class TestRoleBasedAccess:
         """Helper para login como commercialista"""
         login_response = client.post("/auth/login", json={
             "username": "commercialista",
-            "password": "test123"
+            "password": "commercialista_test_pass"
         })
         return login_response.json()["csrf_token"]
     
